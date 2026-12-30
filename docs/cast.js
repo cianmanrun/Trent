@@ -115,7 +115,7 @@ function actor(scene,x,hot){
   const {lids,brows,mouth}=sculpt(head,hot)
   let at=-10,action=''
   function react(type,time){action=type;at=type?time:-10}
-  function pose(t,still){
+  function pose(t,still,lookX,lookY){
     const age=t-at,p=t+(hot?1.87:.44),wave=Math.sin
     const hit=age>=0&&age<1.76&&!still
     const up=action==='up',down=action==='down'
@@ -127,6 +127,11 @@ function actor(scene,x,hot){
     head.rotation.set(.091+.048*wave(p*1.94)+slam*.315-lift*.81+(beat&&!hot?.12*wave(age*12):0),
       (hot?-1:1)*(.135+.124*wave(p*1.31)+.285*Math.pow(Math.max(0,wave(p*.76)),10)),
       .032*wave(p*2.08)+beat*(hot?.122:-.058))
+    if(!still){
+      head.rotation.y+=lookX*.32*(1-beat)
+      head.rotation.x+=lookY*.22*(1-beat)
+      torso.rotation.y=lookX*.076
+    }else torso.rotation.y=0
     mouth.scale.y=(hot?.51:.237)+(hot?beat*(1.9+wave(age*31)):.136*beat)
     for(const eye of lids)eye.scale.y=!still&&p%3.8<.125?.05:1
     for(const brow of brows)brow.position.y=.168+lift*.348-slam*.092
@@ -146,6 +151,6 @@ export function cast(scene){
   const bid=actor(scene,-1.346,false),amp=actor(scene,1.346,true)
   return {
     react(type,time){bid.react(type==='buy'?type:null,time);amp.react(type!=='buy'?type:null,time)},
-    pose(t,still){bid.pose(t,still);amp.pose(t,still)}
+    pose(t,still,x,y){bid.pose(t,still,x,y);amp.pose(t,still,x,y)}
   }
 }

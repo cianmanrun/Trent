@@ -7,8 +7,8 @@
 <meta name="description" content="Toly buys. Trent swears. Try the two fictional traders in a price sandbox before launch. An independent Solana parody.">
 <link rel="icon" href="./icon.svg">
 <link rel="preload" href="./fonts/mona.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=portrait1">
-<script type="module" src="./main.js?v=portrait1"></script>
+<link rel="stylesheet" href="./style.css?v=desk2">
+<script type="module" src="./main.js?v=desk2"></script>
 </head>
 <body>
 <header>
@@ -22,8 +22,19 @@
 </header>
 <main>
   <section class="office" aria-label="The desk">
-    <div class="frame"><img id="room" src="./toly-trent.webp" width="1448" height="1086" fetchpriority="high" alt="Y2K parody illustration of Toly and Trent at two CRT monitors overlooking the city at dusk"></div>
-    <div id="speech" aria-live="polite"><b>Oracle</b><span>I swear this was a quiet job.</span></div>
+    <div class="frame" id="desk">
+      <div id="portrait">
+        <img id="room" src="./toly-trent.webp" width="1448" height="1086" fetchpriority="high" alt="Y2K parody illustration of Toly and Trent at two CRT monitors overlooking the city at dusk">
+        <button type="button" id="terminal" aria-label="Pause sandbox price replay" title="Pause sandbox price replay">
+          <canvas id="tape" width="312" height="294" aria-hidden="true"></canvas>
+        </button>
+      </div>
+      <canvas id="arcade" role="img" aria-label="Two original 3D arcade traders at the trading desk" hidden></canvas>
+    </div>
+    <div class="desk-line">
+      <div id="speech" aria-live="polite"><b>Oracle</b><span>I swear this was a quiet job.</span></div>
+      <button id="mode" type="button" aria-controls="desk" aria-pressed="false" title="Play with two original 3D traders">3D arcade</button>
+    </div>
   </section>
   <section class="market">
     <div class="frame plot">
@@ -63,6 +74,8 @@
   <p>One trader looks after a buyback desk. The other has a very short fuse. They share a chart.</p>
   <h3>The buyback desk</h3>
   <p>The plan is to use creator fees to buy the token and lock the purchases for 100 years. The desk has no sell rule. There is no official mint yet and this preview never places orders or requests a wallet.</p>
+  <h3>The desk</h3>
+  <p>The little monitor replays the sandbox chart. Click it to pause or resume. Switch to 3D arcade for original animated characters who react to each event. Both views share the same sandbox.</p>
   <h3>The F-Bomb Oracle</h3>
   <p>When a one-minute candle closes at least 5% above or below its open, the oracle drops one F-bomb. Each percentage point of movement adds 10 points to that candle’s rage score, up to 100. Tap an event to replay it without counting it twice.</p>
   <h3>Try it here</h3>

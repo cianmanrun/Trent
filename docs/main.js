@@ -1,5 +1,7 @@
 
 
+import {setupDesk} from './desk.js?v=2'
+const desk=setupDesk()
 const $=id=>document.getElementById(id)
 const chart=$('chart'), ctx=chart.getContext('2d')
 const quotes={
@@ -78,6 +80,7 @@ function renderRows(){
 }
 function select(item) {
   current=item;focus=null
+  desk(data,item)
   const buy=item?.type==='buy'
   const speaker=$('speech').firstElementChild
   speaker.className=buy?'calm':''

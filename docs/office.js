@@ -1,6 +1,6 @@
 import {Renderer,Scene,Camera,Sun,Sky,Light} from './renderer.js?v=170'
 import {group,box,rod,panel,glow,add} from './mesh.js'
-import {cast} from './cast.js'
+import {cast} from './cast.js?v=desk2'
 
 const dark='#171830',chrome='#a7b0cb',teal=glow('#69f9dd'),orange=glow('#ff814c')
 function panorama(g,w,h){
@@ -95,9 +95,19 @@ export function createRoom(canvas){
   const paint=set(scene),people=cast(scene)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const clock=()=>performance.now()/1000
-  let running=false,visible=true,frame=0,prev=-1
+  let enabled=true,running=false,visible=true,frame=0,prev=-1
+  let tx=0,ty=0,x=0,y=0
+  function center(){tx=ty=0}
+  canvas.addEventListener('pointermove',e=>{
+    const rect=canvas.getBoundingClientRect()
+    tx=2*(e.clientX-rect.left)/rect.width-1
+    ty=2*(e.clientY-rect.top)/rect.height-1
+  })
+  canvas.addEventListener('pointerleave',center)
+  canvas.addEventListener('pointercancel',center)
   function render(){
-    people.pose(reduced.matches?0:clock(),reduced.matches)
+    x+=(tx-x)*.2;y+=(ty-y)*.2
+    people.pose(reduced.matches?0:clock(),reduced.matches,x,y)
     renderer.render(scene,camera)
   }
   function resize(){
@@ -117,14 +127,17 @@ export function createRoom(canvas){
   }
   function schedule(){
     cancelAnimationFrame(frame)
-    running=visible&&!document.hidden&&!reduced.matches
+    running=enabled&&visible&&!document.hidden&&!reduced.matches
     if(running)frame=requestAnimationFrame(tick)
-    else if(visible&&!document.hidden)render()
+    else if(enabled&&visible&&!document.hidden)render()
   }
   new ResizeObserver(resize).observe(canvas)
   if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule()}).observe(canvas)
   document.addEventListener('visibilitychange',schedule)
   reduced.addEventListener('change',schedule)
   resize();schedule()
-  return (data,action)=>{paint(data);people.react(action,clock());render()}
+  return {
+    show(on){enabled=on;if(on)resize();else center();schedule()},
+    update(data,action){paint(data);people.react(action,clock());if(enabled)render()}
+  }
 }
