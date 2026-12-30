@@ -1,3 +1,4 @@
+import {neckline} from './neckline.js'
 import {Basic,Geometry,Attribute,Texture} from './renderer.js?v=170'
 import {mesh,shape} from './mesh.js'
 import {heads} from './heads.js'
@@ -55,11 +56,19 @@ export function sculpt(parent,hot,mat){
   function piece(raw,lowerJaw){
     const attr=surface(parent,mat,raw.points.length,raw.faces)
     const verts=raw.points.map(p=>vertex(p,lowerJaw))
-    verts.forEach(({u,v},i)=>attr.uv.setXY(i,u/1448,1-v/1086))
+    verts.forEach(({u,v},i)=>{
+      // Inset the outer jaw UVs by a few texels to keep the original
+      // window and skyline out of the edge when using mip filtering.
+      const inset=lowerJaw&&hot&&[908,936,966,1082,1095].includes(u)
+      const dx=inset?(u<cx?6:-4):0
+      const dy=inset?5:0
+      attr.uv.setXY(i,(u+dx)/1448,1-(v-dy)/1086)
+    })
     parts.push({attr,verts})
   }
   piece(upper,false)
   piece(lower,true)
+  const fitNeck=neckline(parent.parent,parent,hot,mat,lower,parts[1].attr.position)
   const throat=[]
   const tris=[]
   // Wedge between the upper teeth and the lower lip. Wrap the entire seam
@@ -96,6 +105,7 @@ export function sculpt(parent,hot,mat){
       attr.position.needsUpdate=true
       if(attr.uv)attr.uv.needsUpdate=true
     }
+    fitNeck()
     for(const {skin,edge,x,y,rx,ry,i} of lids){
       for(let k=0;k<=8;k++){
         const a=k*.25-1, round=1-a*a

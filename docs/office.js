@@ -1,7 +1,7 @@
 import {Renderer,Scene,Camera,Sun,Sky,Light} from './renderer.js?v=170'
 import {group,box,rod,panel,glow,add} from './mesh.js'
-import {cast} from './cast.js?v=duo4'
-import {portraitMaterial} from './face.js'
+import {cast} from './cast.js?v=duo5'
+import {portraitMaterial} from './face.js?v=duo5'
 
 const dark='#171830',chrome='#a7b0cb',teal=glow('#69f9dd'),orange=glow('#ff814c')
 function panorama(g,w,h){

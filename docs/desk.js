@@ -122,7 +122,7 @@ export function setupDesk(){
     room=null
     videoMode=true
     video.muted=true
-    video.src='./night-shift.mp4?v=duo4'
+    video.src='./night-shift.mp4?v=duo5'
   }
   async function openArcade(remember){
     if(!room&&!videoMode){
@@ -130,7 +130,7 @@ export function setupDesk(){
       try{
         if(!canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'}))fallback()
         else{
-          const {createRoom}=await import('./office.js?v=duo4')
+          const {createRoom}=await import('./office.js?v=duo5')
           room=await createRoom(canvas)
         }
       }catch(error){
