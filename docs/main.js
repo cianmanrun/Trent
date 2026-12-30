@@ -9,7 +9,7 @@ const quotes={
 }
 const deskStats=['Fees claimed','Spent buying','Buys','Average buy','Coins locked','Share of supply','Coins bought','Coins sold']
 const opening=[100,101,100,102,101,99,97,98,96,95,97,99,101,100,107,109,111,110,108,107,106,105,107,105,97,94,96,95,97,100,99,100,101,104,103,104,102,103,112,114,113,116,115,118,116,115,117,115,113,112,105,104,101,103,104,106,105,108,107,109]
-let data=[],events=[],minute=0,current,focus,ledger=false,room=()=>{}
+let data=[],events=[],minute=0,current,focus,ledger=false
 const upDown=d=>(d>=0?'+':'−')+Math.abs(d).toFixed(1)+'%'
 const stamp=t=>'T+'+String(t).padStart(2,'0')
 const round=v=>Number(v.toPrecision(9))
@@ -84,7 +84,6 @@ function select(item) {
   speaker.textContent=buy?'Buyer':'Oracle'
   $('speech').lastElementChild.textContent=item?.quote??'I swear this was a quiet job.'
   for(const row of $('rows').children)row.setAttribute('aria-current',Number(row.dataset.t)===item?.t)
-  room(data,item?.type)
   plot()
 }
 function render(item){
@@ -198,11 +197,3 @@ $('buy').onclick=()=>act('buy')
 $('reset').onclick=start
 start()
 new ResizeObserver(plot).observe(chart)
-if(document.createElement('canvas').getContext('webgl2')){
-  try{
-    const {createRoom}=await import('./office.js')
-    room=createRoom($('room'))
-    room(data,current?.type)
-    $('room').dataset.ready='true'
-  }catch(error){console.warn('Using the still desk view.',error)}
-}
