@@ -1,13 +1,14 @@
-"""Re-use the original Three.js room shell, without the old character, market or data loader."""
+"""Extract the bundled Three.js r170 dependency, excluding original application code."""
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
 source = (root / 'public/js/app.js').read_text(encoding='utf8')
 lib = source.index('var Ql=0,ec=')
-room = source.index('function Pl(i){')
-desk = source.index('let E=new Ge;E.position.set(0,2.1,1.25)', room)
+end = source.index('var Jn=(i,t=0,e=1)',lib)
 license = source.rindex('/*! Bundled license information:')
-output = (source[license:] + source[lib:room] +
-          'export function createRoom(i,bots){' + source[room+len('function Pl(i){'):desk] +
-          'return bots({canvas:i,renderer:t,scene:e,camera:n,mat:a,flat:c,mesh:u,cube:d,Group:Ge,Dir:vs,Cyl:Yn,screen:f})}\n')
-(root / 'docs/renderer.js').write_bytes(output.replace("\r\n", "\n").encode("utf8"))
+exports = """
+export {xr as Renderer,vr as Scene,Me as Camera,Ge as Group,hi as Box,Yn as Cylinder,
+En as Plane,We as Geometry,me as Attribute,Re as Mesh,Tr as Lambert,qn as Basic,
+L as Vec3,vs as Sun,Ir as Light,Cr as Sky,_s as Texture,Te as Nearest,Zn as SRGB}
+"""
+(root / 'docs/renderer.js').write_bytes((source[license:] + source[lib:end] + exports).encode('utf8'))

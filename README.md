@@ -2,7 +2,7 @@
 
 [Open the desk](https://cianmanrun.github.io/Trent/)
 
-An independent parody with two original pixel robots. This is a browser-only preview. It does not measure real people or Discord activity, connect a wallet, execute trades, lock tokens, or report live market statistics. The contract and social handle are pending.
+An independent parody with two original low-poly traders. This is a browser-only preview. It does not measure real people or Discord activity, connect a wallet, execute trades, lock tokens, or report live market statistics. The contract and social handle are pending.
 
 ## Try it
 
@@ -16,6 +16,6 @@ Serve the published directory with `python -m http.server 8080 --directory docs`
 
 ## Source
 
-GitHub Pages serves only `docs/` on main. The previous imported site outside that directory is retained as provenance. Do not serve the repository root as the new site. `build_pages.py` extracts the original room and bundled Three.js (MIT) into `docs/renderer.js`. Run it only to regenerate that file. New characters are in `docs/bots.js`, preview logic in `docs/main.js`, and layout in `docs/index.html` and `docs/style.css`.
+GitHub Pages serves only `docs/` on main. The previous imported site outside that directory is retained as provenance. Do not serve the repository root as the new site. `build_pages.py` extracts the bundled Three.js (MIT) into `docs/renderer.js`. Run it only to regenerate that file. The original cast and office are in `docs/cast.js`, `docs/mesh.js` and `docs/office.js`, preview logic in `docs/main.js`, and layout in `docs/index.html` and `docs/style.css`.
 
 Before launch, wire a verified data source to the correct mint and replace the sandbox with confirmed candle and transaction records. Setting the header fields alone does not activate a market maker.

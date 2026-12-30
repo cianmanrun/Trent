@@ -1,4 +1,4 @@
-import {bots} from './bots.js'
+
 
 const $=id=>document.getElementById(id)
 const chart=$('chart'), ctx=chart.getContext('2d')
@@ -37,12 +37,12 @@ function renderStats(){
     ['F-bombs · last 60 min',bombs.length],['Test buys',events.length-bombs.length],
     ['On pumps',bombs.filter(e=>e.move>0).length],['On dumps',bombs.filter(e=>e.move<0).length],
     ['Latest rage',data.at(-1).rage+' / 100'],['Peak rage',max+' / 100'],
-    ['F-bombs today · UTC','—'],['All-time F-bombs','—']
+    ['Today · UTC','—'],['All-time F-bombs','—']
   ]
   $('stats').replaceChildren(...metrics.map(([label,value],i)=>{
     const wrap=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd')
     dt.textContent=label;dd.textContent=value
-    if(!ledger&&i>=6)dt.textContent+=' · Pending'
+    if(!ledger&&i>=6)dt.textContent+=' · TBA'
     wrap.append(dt,dd)
     return wrap
   }))
@@ -81,7 +81,7 @@ function select(item) {
   const buy=item?.type==='buy'
   const speaker=$('speech').firstElementChild
   speaker.className=buy?'calm':''
-  speaker.textContent=buy?'Toly':'Trent'
+  speaker.textContent=buy?'Buyer':'Oracle'
   $('speech').lastElementChild.textContent=item?.quote??'I swear this was a quiet job.'
   for(const row of $('rows').children)row.setAttribute('aria-current',Number(row.dataset.t)===item?.t)
   room(data,item?.type)
@@ -200,8 +200,8 @@ start()
 new ResizeObserver(plot).observe(chart)
 if(document.createElement('canvas').getContext('webgl2')){
   try{
-    const {createRoom}=await import('./renderer.js')
-    room=createRoom($('room'),bots)
+    const {createRoom}=await import('./office.js')
+    room=createRoom($('room'))
     room(data,current?.type)
     $('room').dataset.ready='true'
   }catch(error){console.warn('Using the still desk view.',error)}

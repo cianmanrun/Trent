@@ -1,0 +1,130 @@
+import {Renderer,Scene,Camera,Sun,Sky,Light} from './renderer.js?v=170'
+import {group,box,rod,panel,glow,add} from './mesh.js'
+import {cast} from './cast.js'
+
+const dark='#171830',chrome='#a7b0cb',teal=glow('#69f9dd'),orange=glow('#ff814c')
+function panorama(g,w,h){
+  let state=937
+  const rand=()=>((state=state*16807%2147483647)/2147483647)
+  const sky=g.createLinearGradient(0,h*.2,0,h*.7)
+  sky.addColorStop(0,'#141952');sky.addColorStop(.5,'#574c9d');sky.addColorStop(1,'#ff9182')
+  g.fillStyle=sky;g.fillRect(0,0,w,h)
+  g.fillStyle='#ffe9cf'
+  for(let i=0;i<220;i++)g.fillRect(rand()*w,rand()*h*.55,1,1)
+  g.beginPath();g.arc(w*.707,h*.351,12,0,Math.PI*2);g.fill()
+  for(let i=0;i<3;i++){
+    const color=['#4e4278','#292b60','#121637'][i]
+    for(let x=0;x<w;){
+      const d=12+Math.floor(rand()*21),y=Math.round(h*(.369+.29*rand()+.089*i))
+      g.fillStyle=color;g.fillRect(x,y,d,h-y);g.fillRect(x+3,y-4,6,6)
+      if(rand()>.7){g.fillRect(x+5,y-19,1,18);g.fillStyle='#ff5c56';g.fillRect(x+5,y-20,1,2)}
+      for(let j=y+3;j<h;j+=5)for(let k=x+2;k<x+d-3;k+=4){
+        if(rand()>.59){g.fillStyle=rand()>.68?'#ffc583':'#88aad7';g.fillRect(k,j,2,2)}
+      }
+      x+=d+1
+    }
+  }
+}
+function set(scene){
+  panel(scene,0,4,-4,18,10,490,panorama)
+  for(let i=-2;i<=2;i++)box(scene,dark,1.42+i*3.32,4,-3.91,.122,10,.166)
+  for(const y of [2.88,6.59])box(scene,dark,0,y,-3.86,18,.162,.26)
+  for(let i=0;i<5;i++)box(scene,dark,0,6.87+i*.256,-3.69,18,.158,.26)
+  box(scene,dark,-3.158,5.27,-3.38,3.65,2.63,.328)
+  const ticker=panel(scene,-3.158,5.27,-3.208,3.43,2.337,148,()=>{})
+  box(scene,'#81869c',0,1.97,1.068,10,.26,2.403)
+  box(scene,dark,0,1.457,1,10,.825,2.49)
+  for(let k=0;k<3;k++)box(scene,'#555973',0,1.37+k*.141,2.265,10,.036,.063)
+  // Two vented CRTs angled inwards, with a floppy drive beneath each screen.
+  for(const s of [-1,1]){
+    const crt=group(scene,s*1.465,2.1,1.446)
+    const accent=s===1?orange:teal
+    crt.rotation.y=-s*.242
+    box(crt,'#464867',-.064,.004,-.12,1.72,.012,1.398)
+    box(crt,dark,0,.099,0,1.499,.197,.957)
+    box(crt,'#40405b',0,.633,-.267,1.668,1.026,.457)
+    box(crt,'#242945',0,.633,.013,1.428,.897,.428)
+    box(crt,'#373957',0,.628,.301,1.242,.759,.275)
+    for(let i=0;i<8;i++)box(crt,dark,(i-3.5)*.131,.856,.449,.062,.189,.039)
+    box(crt,dark,0,.498,.448,.534,.264,.042)
+    if(s<0)for(let i=-1;i<2;i++)box(crt,accent,.019*i,.499+.065*i,.476,.266,.034,.023)
+    else for(let i=-1;i<=1;i++)box(crt,accent,i*.091,.491,.476,.048,i===0?.191:.106,.017)
+    box(crt,accent,.539,.314,.449,.042,.034,.023)
+    box(crt,dark,0,.051,-.907,1.435,.093,.466)
+    for(let i=-1;i<=1;i++)box(crt,chrome,0,.108,-.9+i*.132,1.313,.066,.105)
+  }
+  // Task lamp and coffee cup.
+  rod(scene,dark,[-3.47,2.1,.28],[-3.47,2.207,.28],.326)
+  rod(scene,dark,[-3.47,2.2,.28],[-3.63,3.46,.28],.048)
+  rod(scene,dark,[-3.63,3.46,.28],[-3.112,3.91,.339],.054)
+  rod(scene,'#ff9648',[-2.92,3.632,.339],[-3.16,3.987,.339],.37,.129)
+  rod(scene,glow('#fff6ab'),[-2.916,3.62,.34],[-2.921,3.632,.34],.328)
+  rod(scene,'#565572',[-2.829,2.101,1.288],[-2.829,2.11,1.288],.253)
+  rod(scene,'#fff0d5',[-2.814,2.1,1.289],[-2.814,2.717,1.289],.182,.241)
+  rod(scene,'#292339',[-2.814,2.717,1.289],[-2.814,2.811,1.289],.264)
+  rod(scene,'#c54333',[-2.814,2.273,1.289],[-2.814,2.557,1.289],.21,.238)
+  for(let i=0;i<3;i++){
+    const x=3.15-i*.223,z=.356+i*.562
+    rod(scene,'#565572',[x+.022,2.101,z],[x+.022,2.112,z],.216)
+    rod(scene,i===2?'#456de4':'#e25141',[x,2.1,z],[x,2.657,z],.165)
+    rod(scene,chrome,[x,2.649,z],[x,2.7,z],.163)
+    rod(scene,chrome,[x,2.25,z],[x,2.347,z],.168)
+  }
+  return data=>ticker.update((g,w,h)=>{
+    g.fillStyle='#090d22';g.fillRect(0,0,w,h)
+    g.fillStyle='#aafbe6';g.font='bold 11px monospace';g.fillText('TEST / '+data.at(-1).c.toFixed(2),7,15)
+    const arr=data.slice(-33),min=Math.min(...arr.map(e=>e.l))
+    const range=Math.max(...arr.map(e=>e.h))-min||1
+    const y=v=>Math.round(h-7-(v-min)*(h-30)/range)
+    arr.forEach(({o,c,h,l},i)=>{
+      g.fillStyle=c>o?'#53f6b2':'#fa6847'
+      g.fillRect(9+i*4,y(h),1,y(l)-y(h)+1)
+      g.fillRect(8+i*4,Math.min(y(o),y(c)),3,Math.abs(y(o)-y(c))+1)
+    })
+  })
+}
+export function createRoom(canvas){
+  const renderer=new Renderer({canvas,antialias:false,powerPreference:'low-power'})
+  const scene=new Scene(),camera=new Camera(37,1,.1,60)
+  scene.add(new Sky('#dae5ff','#ae6a91',1.26))
+  add(scene,new Sun('#ffe2c8',2.06),3,6,5)
+  add(scene,new Sun('#80adff',3.68),-2,3,-4)
+  add(scene,new Light('#ff9944',5.2,4),-2.89,3.46,.36)
+  add(scene,new Light('#77d7ff',2.48,4),-.87,3.351,1.551)
+  add(scene,new Light('#ffad8e',1.57,4),1.44,3.27,1.351)
+  const paint=set(scene),people=cast(scene)
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const clock=()=>performance.now()/1000
+  let running=false,visible=true,frame=0,prev=-1
+  function render(){
+    people.pose(reduced.matches?0:clock(),reduced.matches)
+    renderer.render(scene,camera)
+  }
+  function resize(){
+    const ratio=canvas.clientWidth/canvas.clientHeight
+    if(!ratio||!isFinite(ratio))return
+    const height=Math.min(590,Math.max(380,Math.round(canvas.clientHeight*1.25)))
+    renderer.setSize(Math.round(height*ratio),height,false)
+    camera.aspect=ratio;camera.updateProjectionMatrix()
+    camera.position.set(0,4.47,Math.max(8.21,11.34/ratio))
+    camera.lookAt(0,3.716,0)
+    render()
+  }
+  function tick(ms){
+    if(!running)return
+    if(ms-prev>=32){render();prev=ms}
+    frame=requestAnimationFrame(tick)
+  }
+  function schedule(){
+    cancelAnimationFrame(frame)
+    running=visible&&!document.hidden&&!reduced.matches
+    if(running)frame=requestAnimationFrame(tick)
+    else if(visible&&!document.hidden)render()
+  }
+  new ResizeObserver(resize).observe(canvas)
+  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule()}).observe(canvas)
+  document.addEventListener('visibilitychange',schedule)
+  reduced.addEventListener('change',schedule)
+  resize();schedule()
+  return (data,action)=>{paint(data);people.react(action,clock());render()}
+}
