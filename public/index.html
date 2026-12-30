@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mr. Market</title><meta name="description" content="The market maker that never sells. Live, day and night.">
+<link rel="icon" href="/pfp.png"><link rel="preload" href="/fonts/mona.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><h1>Mr. Market</h1><span id="test">Practice: real prices, no real money</span><button id="ca" hidden title="Copy the address"></button><a id="x" hidden target="_blank" rel="noopener">@mmarketpf</a></header>
+<main>
+  <section class="him"><div class="box room"><canvas id="room" aria-label="Mr. Market at his desk, reacting to live trades"></canvas></div><p id="say" aria-live="polite"></p></section>
+  <section class="box chart"><h2><span id="coin">Chart</span> <span id="cap"></span></h2><p class="key"><span>his buys</span></p><canvas id="chart" aria-label="Market cap chart with his buys marked"></canvas><p id="feed"></p></section>
+  <dl class="stats">
+    <div><dt>Fees claimed</dt><dd id="fees"></dd></div><div><dt>Spent buying</dt><dd id="spent"></dd></div>
+    <div><dt>Buys</dt><dd id="buys"></dd></div><div><dt>Average buy</dt><dd id="avg"></dd></div>
+    <div><dt>Coins locked</dt><dd id="locked"></dd></div><div><dt>Share of supply</dt><dd id="share"></dd></div>
+    <div><dt>Coins bought</dt><dd id="bought"></dd></div><div><dt>Coins sold</dt><dd>0</dd></div>
+  </dl>
+  <section class="txs"><div class="head"><span>Transaction</span><span>SOL</span><span>Coins</span><span>Market cap</span><span>Time</span><span>Proof</span></div><p id="empty">Nothing yet. He buys the moment fees come in.</p><ol id="orders"></ol></section>
+</main>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
