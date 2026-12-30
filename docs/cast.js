@@ -1,5 +1,6 @@
 // Original Y2K arcade cast. The rigs are driven by the local sandbox.
-import {group,box,shape,rod,bar,face,glow} from './mesh.js'
+import {group,box,shape,rod,face,glow} from './mesh.js'
+import {megaphone,armRig} from './props.js?v=3'
 const sides=[-1,1], navy='#19203b', sole='#101127', trim='#ced8ef'
 const ink=glow('#190f23')
 function sculpt(h,hot){
@@ -11,7 +12,7 @@ function sculpt(h,hot){
   // A tapered jaw, high cheekbones and a flattened forehead.
   shape(h,skin,[[-.76,.05,.04,.31],[-.69,.30,.27,.22],[-.48,.49,.47,.065],
     [-.11,.64,.614,0],[.38,.655,.63,-.012],[.73,.48,.49,-.06],[.86,.04,.05,-.06]],10)
-  const lids=[],brows=[]
+  const lids=[],brows=[],pupils=[]
   for(const s of sides){
     const ear=group(h,s*.629,-.09,0)
     shape(ear,skin,[[-.19,.06,.08],[.08,.122,.125],[.19,.08,.06]],6)
@@ -22,21 +23,21 @@ function sculpt(h,hot){
     lids.push(lid)
     const brow=group(eye,0,.167,.012);brows.push(brow)
     face(brow,ink,[-.2*s,-.066,.004],[-.185*s,.015,.007],[.108*s,.1,.012],[.227*s,.04,.008],[.108*s,.044,.006])
-    if(hot){
-      face(lid,glow('#fff3d7'),[-.167*s,0,.016],[-.088*s,.079,.018],[.17*s,.092,.007],[.103*s,-.089,.013],[-.075*s,-.074,.018])
-      box(lid,ink,-.02*s,.004,.036,.098,.16,.023)
-      box(lid,glow('#fff'),-.045*s,.035,.051,.034,.043,.01)
-      box(lid,ink,0,.092,.021,.37,.031,.042)
-      face(eye,mid,[.029*s,-.183,.013],[.204*s,-.13,.002],[.137*s,-.171,.013])
-    }else{
-      // Indigo wraparound glasses and a streak of reflected screen light.
-      const lens=group(eye,0,.018,.068)
-      face(lens,glow('#111333'),[-.22*s,.122,0],[.27*s,.131,0],[.198*s,-.081,0],[-.133*s,-.117,0])
-      face(lens,glow('#35539b'),[-.08*s,.095,.008],[.219*s,.104,.008],[.172*s,-.049,.008],[-.019*s,-.066,.008])
-      face(lens,glow('#9cfbfd'),[.035*s,.085,.012],[.122*s,.088,.012],[-.01*s,-.055,.012],[-.049*s,-.053,.012])
-      box(lens,glow('#64e9f1'),0,.128,0,.543,.031,.024)
-      rod(h,navy,[.503*s,.101,.545],[.65*s,.137,.007],.048)
-      box(h,navy,0,.095,.714,.178,.069,.054)
+    const iris=group(lid,0,0,.044)
+    pupils.push(iris)
+    face(lid,glow(hot?'#fff3d7':'#edfcff'),[-.172*s,0,.016],[-.103*s,.097,.018],[.185*s,.096,.007],[.118*s,-.088,.013],[-.083*s,-.077,.018])
+    box(iris,ink,0,0,0,.112,.164,.024)
+    box(iris,glow('#fff'),-.026,.037,.022,.041,.045,.01)
+    box(lid,ink,0,.097,.025,.384,.033,.043)
+    face(eye,mid,[.029*s,-.183,.013],[.204*s,-.13,.002],[.137*s,-.171,.013])
+    if(!hot){
+      const glass=group(eye,0,0,.078)
+      box(glass,glow('#54efec'),0,.128,0,.515,.036,.02)
+      box(glass,navy,.22*s,0,0,.045,.265,.024).rotation.z=-s*.21
+      box(glass,navy,0,-.124,0,.412,.035,.024)
+      box(glass,navy,-.203*s,0,0,.033,.265,.024).rotation.z=s*.093
+      rod(h,navy,[.503*s,.142,.545],[.65*s,.137,.007],.041)
+      if(s===1)box(h,navy,0,.049,.734,.16,.051,.054)
       rod(h,glow('#ffdb87'),[s*.67,-.24,.05],[s*.67,-.36,.05],.037)
     }
   }
@@ -47,7 +48,7 @@ function sculpt(h,hot){
   mouth.rotation.x=-.2
   mouth.rotation.z=hot?.06:-.07
   face(mouth,ink,[-.225,0,0],[-.13,.058,.013],[.165,.055,.01],[.218,.004,0],[.144,-.062,.011],[-.125,-.052,.014])
-  if(hot){
+  {
     box(mouth,glow('#fff3d7'),0,.028,.023,.285,.038,.012)
     box(mouth,glow('#e46160'),0,-.034,.021,.166,.024,.01)
   }
@@ -77,12 +78,8 @@ function sculpt(h,hot){
       rod(h,glow(rim),[s*.789,-.06,.04],[s*.83,-.06,.04],.23)
       rod(h,navy,[s*.83,-.06,.04],[s*.892,-.06,.04],.195)
     }
-    rod(h,sole,[.74,-.16,.125],[.642,-.373,.51],.032)
-    rod(h,sole,[.642,-.373,.51],[.382,-.42,.65],.032)
-    box(h,sole,.363,-.423,.65,.16,.102,.116)
-    box(h,glow('#fe6039'),.339,-.423,.713,.049,.043,.011)
   }
-  return {lids,brows,mouth}
+  return {lids,brows,mouth,pupils}
 }
 function actor(scene,x,hot){
   const suit=hot?'#ff5224':'#4e7cce', stripe=hot?'#ffe7a0':'#73fff6'
@@ -101,54 +98,71 @@ function actor(scene,x,hot){
     const edge=hot?navy:trim
     face(torso,edge,[s*.39,1.38,.315],[s*.663,1.094,.447],[s*.138,.49,.597])
     face(torso,glow(stripe),[s*.18,.624,.59],[s*.75,.868,.383],[s*.745,.764,.395],[s*.163,.527,.594])
-    const arm=group(torso,.867*s,.884,0)
-    const sleeve=rod(arm,suit,[0,0,0],[.198*s,-.5,.33],.257,.214)
-    const fore=rod(arm,edge,[0,0,0],[0,0,1],.208,.158)
-    const cuff=rod(arm,navy,[0,0,0],[0,0,1],.167)
-    const fist=group(arm)
-    box(fist,skin,0,0,0,.326,.233,.328)
-    box(fist,skin,-s*.177,.008,.055,.114,.163,.211)
-    for(let k=-1;k<=1;k++)box(fist,skin,k*.105,-.025,.168,.098,.163,.133)
-    arms.push({s,sleeve,fore,cuff,fist})
+    arms.push(armRig(torso,s,suit,skin,edge,hot))
   }
+  const horn=hot?megaphone(torso):null
   const head=group(torso,0,2.069,.056)
-  const {lids,brows,mouth}=sculpt(head,hot)
+  const {lids,brows,mouth,pupils}=sculpt(head,hot)
   let at=-10,action=''
   function react(type,time){action=type;at=type?time:-10}
   function pose(t,still,lookX,lookY){
-    const age=t-at,p=t+(hot?1.87:.44),wave=Math.sin
-    const hit=age>=0&&age<1.76&&!still
-    const up=action==='up',down=action==='down'
-    const beat=hit?Math.sin(Math.min(1,age/.25)*Math.PI/2)*Math.exp(-Math.max(0,age-.52)*3.7):0
-    const slam=down&&hit?Math.exp(-Math.pow((age-.385)/.11,2)):0
-    const lift=up?beat*.324:0
-    torso.position.y=2.06+.023*wave(p*2.3)+lift-slam*.141
-    torso.rotation.x=.04+.027*wave(p*1.74)+slam*.23-lift*.31
-    head.rotation.set(.091+.048*wave(p*1.94)+slam*.315-lift*.81+(beat&&!hot?.12*wave(age*12):0),
-      (hot?-1:1)*(.135+.124*wave(p*1.31)+.285*Math.pow(Math.max(0,wave(p*.76)),10)),
-      .032*wave(p*2.08)+beat*(hot?.122:-.058))
-    if(!still){
-      head.rotation.y+=lookX*.32*(1-beat)
-      head.rotation.x+=lookY*.22*(1-beat)
-      torso.rotation.y=lookX*.076
-    }else torso.rotation.y=0
-    mouth.scale.y=(hot?.51:.237)+(hot?beat*(1.9+wave(age*31)):.136*beat)
-    for(const eye of lids)eye.scale.y=!still&&p%3.8<.125?.05:1
-    for(const brow of brows)brow.position.y=.168+lift*.348-slam*.092
-    for(const {s,sleeve,fore,cuff,fist} of arms){
-      const raised=up?beat:down?beat*(1-slam)*.56:beat*(s===-1?.79:.06)
-      const elbow=[s*(.206+.171*raised),-.536+.78*raised,.402]
-      const end=[s*(-.304+(hot?.326:.643)*raised),-.685+raised*(hot?1.968:2.016)+.044*wave(t*11+s*2.14+p)+slam*.211,1.097-.6*raised]
-      const wrist=end.map((v,i)=>v*.826+elbow[i]*.174)
-      bar(sleeve,[0,0,0],elbow);bar(fore,elbow,wrist);bar(cuff,wrist,end)
-      fist.position.set(...end)
-      fist.rotation.x=-raised*1.3
+    const {sin,cos,max}=Math
+    const age=t-at,p=t+(hot?1.87:.44)
+    const hit=age>=0&&age<2.5&&!still
+    const beat=hit?smooth(age/.26)*smooth((2.25-age)/.76):0
+    const up=action==='up'?beat:0,down=action==='down'?beat:0,buy=action==='buy'?beat:0
+    // A continuous call, glance, hand-off and typing cycle. Only explicit
+    // sandbox inputs create events. The two actors keep independent rhythms.
+    const cycle=(t+.14*sin(.85*t)+.3)%6.6
+    const call=hot&&!still?max(beat,smooth(cycle/.73)*smooth((3.66-cycle)/.72)):0
+    const glance=still?0:smooth((cycle-3.5)/.67)*smooth((5.74-cycle)/.62)
+    const syllable=.52+.29*sin(t*18.7)+.14*sin(t*29.6)+.05*cos(t*42)
+    const talk=hot?call:Math.max(buy,glance)*.84
+    const nod=.055*sin(3.7*p)+talk*.088*sin(8.63*p)
+    const lean=hot?call*.058*sin(t*4.65)+up*.16-down*.078:buy*.076
+    torso.position.y=2.06+.035*sin(p*2.71)+lean
+    torso.rotation.x=.028+.022*sin(p*2.16)+down*.059-up*.052
+    torso.rotation.y=(still?0:lookX*.086)*(1-call)
+    const idleYaw=hot?-.135-.52*glance+.135*sin(p*2.08):-.269+.18*sin(p*1.96)+.718*glance
+    head.rotation.set(.129+nod-.164*call-.14*glance+down*.144-up*.137+.18*lookY*(1-call),
+      (idleYaw+.32*lookX)*(1-call)+(.61+.069*sin(t*4.26))*call,
+      .059*sin(p*2.73)+.079*call*sin(t*5.22)-buy*.083)
+    head.position.set(.037*sin(2.06*p),2.069+.028*sin(4*p)+.066*call,.056+.035*cos(2.1*p))
+    mouth.scale.y=.318+talk*(.417+syllable*1.93)+.076*sin(t*4.2)
+    mouth.scale.x=.94+talk*(.31*cos(t*16.3)-.09)
+    mouth.position.y=-.385-talk*.026
+    const blink=still?1:1-.97*max(pulse((p+.17*sin(1.36*p))%3.53-.36,.123),pulse(p%7.21-4.19,.086))
+    for(let i=0;i<2;i++){
+      const side=i*2-1
+      lids[i].scale.y=blink*(1+.16*up+.087*talk*sin(t*6.74))
+      pupils[i].position.x=.063*(lookX*.81+sin(p*2.31)*.55+(hot?call-glance:glance-.35))
+      pupils[i].position.y=.029*(lookY*-.8+glance-.55)
+      brows[i].position.y=.169+.035*sin(3.1*p+i)+talk*(.034+.035*sin(t*8.77))+up*.046-down*.042
+      brows[i].rotation.z=side*(.092*cos(p*2+i)+down*.228-up*.128)
+    }
+    const grip=hot?horn.pose(t,call,up,down,syllable,head):null
+    for(const a of arms){
+      const s=a.side
+      if(hot&&s===1){
+        a.move(grip,1,t,0,true)
+      }else if(hot){
+        const gesture=.27+.152*sin(t*3.88)+call*(.395+.211*sin(6.12*t))+.23*up
+        const lift=max(.05,gesture*(1-down*.68))
+        a.move([-.723-.124*sin(t*3.26),.267+lift*1.21,1.117-lift*.493],lift,t,.1+.7*lift,false)
+      }else{
+        const keyPhase=(sin(t*14.98+s*1.47)+1)*.5
+        const raise=s===1?buy:0
+        const height=.314+.067*keyPhase+.027*cos(9.66*t+s)
+        a.move([.21+s*.397+.08*sin(5.132*t+s)+raise*.076,height-lean+raise*1.167,1.035+.057*sin(3.73*t+s)-raise*.44],raise,t+s*.087,.12+raise*.8,false)
+      }
     }
   }
   return {pose,react}
 }
+function smooth(a){const x=Math.min(1,Math.max(0,a));return x*x*(3-2*x)}
+function pulse(a,width){return smooth(1-Math.abs(a)/width)}
 export function cast(scene){
-  const bid=actor(scene,-1.346,false),amp=actor(scene,1.346,true)
+  const bid=actor(scene,-1.247,false),amp=actor(scene,1.015,true)
   return {
     react(type,time){bid.react(type==='buy'?type:null,time);amp.react(type!=='buy'?type:null,time)},
     pose(t,still,x,y){bid.pose(t,still,x,y);amp.pose(t,still,x,y)}

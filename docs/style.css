@@ -25,6 +25,14 @@ main>section{min-width:0}
 .frame{height:var(--height)}
 canvas{display:block;width:100%;height:100%}
 #desk{background:#191d2b}
+#desk-loading,#loop{display:block;width:100%;height:100%;object-fit:cover}
+.views{display:flex;gap:.42em;flex:none;align-items:stretch}
+#motion{display:grid;place-items:center;width:2.18em;border:1px solid var(--ink)}
+#motion:before{content:"";height:.83em;width:.65em;box-sizing:border-box;border:solid currentColor;border-width:0 .22em}
+#motion[data-paused=true]:before{border:0;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#motion:hover{background:var(--ink);color:white}
+@media(max-width:570px){.desk-line{min-height:3.6em}.views{gap:.32em}#speech{gap:.54em;flex-wrap:wrap}}
+
 #portrait{position:absolute;inset:0;overflow:hidden}
 #terminal{position:absolute;display:block;background:#172744;clip-path:polygon(0 0,100% 0,100% 42%,89% 56%,89% 100%,0 100%)}
 #terminal:focus-visible,#terminal:hover{outline:none;box-shadow:inset 0 0 0 2px #fff}

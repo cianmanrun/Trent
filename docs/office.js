@@ -1,6 +1,6 @@
 import {Renderer,Scene,Camera,Sun,Sky,Light} from './renderer.js?v=170'
 import {group,box,rod,panel,glow,add} from './mesh.js'
-import {cast} from './cast.js?v=desk2'
+import {cast} from './cast.js?v=actors3'
 
 const dark='#171830',chrome='#a7b0cb',teal=glow('#69f9dd'),orange=glow('#ff814c')
 function panorama(g,w,h){
@@ -35,24 +35,35 @@ function set(scene){
   box(scene,'#81869c',0,1.97,1.068,10,.26,2.403)
   box(scene,dark,0,1.457,1,10,.825,2.49)
   for(let k=0;k<3;k++)box(scene,'#555973',0,1.37+k*.141,2.265,10,.036,.063)
-  // Two vented CRTs angled inwards, with a floppy drive beneath each screen.
-  for(const s of [-1,1]){
-    const crt=group(scene,s*1.465,2.1,1.446)
-    const accent=s===1?orange:teal
-    crt.rotation.y=-s*.242
-    box(crt,'#464867',-.064,.004,-.12,1.72,.012,1.398)
-    box(crt,dark,0,.099,0,1.499,.197,.957)
-    box(crt,'#40405b',0,.633,-.267,1.668,1.026,.457)
-    box(crt,'#242945',0,.633,.013,1.428,.897,.428)
-    box(crt,'#373957',0,.628,.301,1.242,.759,.275)
-    for(let i=0;i<8;i++)box(crt,dark,(i-3.5)*.131,.856,.449,.062,.189,.039)
-    box(crt,dark,0,.498,.448,.534,.264,.042)
-    if(s<0)for(let i=-1;i<2;i++)box(crt,accent,.019*i,.499+.065*i,.476,.266,.034,.023)
-    else for(let i=-1;i<=1;i++)box(crt,accent,i*.091,.491,.476,.048,i===0?.191:.106,.017)
-    box(crt,accent,.539,.314,.449,.042,.034,.023)
-    box(crt,dark,0,.051,-.907,1.435,.093,.466)
-    for(let i=-1;i<=1;i++)box(crt,chrome,0,.108,-.9+i*.132,1.313,.066,.105)
+  // Offset the CRT to keep the buyer's hands in sight.
+  const crt=group(scene,-2.238,2.1,1.431)
+  crt.rotation.y=-.737
+  crt.scale.set(.842,.924,.821)
+  box(crt,'#464867',-.064,.004,-.12,1.72,.012,1.398)
+  box(crt,dark,0,.099,0,1.499,.197,.957)
+  box(crt,'#40405b',0,.633,-.267,1.668,1.026,.457)
+  box(crt,'#242945',0,.633,.013,1.428,.897,.428)
+  box(crt,'#373957',0,.628,.301,1.242,.759,.275)
+  for(let i=0;i<8;i++)box(crt,dark,(i-3.5)*.131,.856,.449,.062,.189,.039)
+  box(crt,dark,0,.498,.448,.534,.264,.042)
+  for(let i=-1;i<2;i++)box(crt,teal,.019*i,.499+.065*i,.476,.266,.034,.023)
+  box(crt,teal,.539,.314,.449,.042,.034,.023)
+  const keys=group(scene,-1.092,2.104,.913)
+  box(keys,dark,0,.041,0,1.51,.082,.591)
+  for(let i=-1;i<=1;i++)for(let j=0;j<11;j++){
+    box(keys,j===10&&i===0?teal:chrome,(j-5)*.13,.105,i*.155,.11,.064,.125)
   }
+  // A small radio console at the oracle's station.
+  const radio=group(scene,1.265,2.109,1.656)
+  box(radio,dark,0,.109,0,1.515,.218,.714)
+  box(radio,'#384065',0,.241,0,1.53,.063,.689)
+  for(let i=-2;i<3;i++){
+    box(radio,dark,i*.212-.136,.281,0,.068,.017,.491)
+    box(radio,chrome,i*.212-.136,.323,.16*Math.cos(5*i),.148,.085,.083)
+  }
+  rod(radio,'#e72719',[.539,.265,0],[.539,.375,0],.127)
+  const leds=Array.from({length:12},(_,i)=>box(radio,i<8?teal:orange,-.591+.102*i,.118,.363,.074,.073,.018))
+  const meter=t=>{for(let i=0;i<leds.length;i++)leds[i].visible=i<6+2.8*Math.sin(12*t)+2*Math.cos(8*t)}
   // Task lamp and coffee cup.
   rod(scene,dark,[-3.47,2.1,.28],[-3.47,2.207,.28],.326)
   rod(scene,dark,[-3.47,2.2,.28],[-3.63,3.46,.28],.048)
@@ -64,13 +75,13 @@ function set(scene){
   rod(scene,'#292339',[-2.814,2.717,1.289],[-2.814,2.811,1.289],.264)
   rod(scene,'#c54333',[-2.814,2.273,1.289],[-2.814,2.557,1.289],.21,.238)
   for(let i=0;i<3;i++){
-    const x=3.15-i*.223,z=.356+i*.562
+    const x=3.252-i*.079,z=.356+i*.562
     rod(scene,'#565572',[x+.022,2.101,z],[x+.022,2.112,z],.216)
     rod(scene,i===2?'#456de4':'#e25141',[x,2.1,z],[x,2.657,z],.165)
     rod(scene,chrome,[x,2.649,z],[x,2.7,z],.163)
     rod(scene,chrome,[x,2.25,z],[x,2.347,z],.168)
   }
-  return data=>ticker.update((g,w,h)=>{
+  const paint=data=>ticker.update((g,w,h)=>{
     g.fillStyle='#090d22';g.fillRect(0,0,w,h)
     g.fillStyle='#aafbe6';g.font='bold 11px monospace';g.fillText('TEST / '+data.at(-1).c.toFixed(2),7,15)
     const arr=data.slice(-33),min=Math.min(...arr.map(e=>e.l))
@@ -82,6 +93,7 @@ function set(scene){
       g.fillRect(8+i*4,Math.min(y(o),y(c)),3,Math.abs(y(o)-y(c))+1)
     })
   })
+  return {paint,meter}
 }
 export function createRoom(canvas){
   const renderer=new Renderer({canvas,antialias:false,powerPreference:'low-power'})
@@ -92,9 +104,12 @@ export function createRoom(canvas){
   add(scene,new Light('#ff9944',5.2,4),-2.89,3.46,.36)
   add(scene,new Light('#77d7ff',2.48,4),-.87,3.351,1.551)
   add(scene,new Light('#ffad8e',1.57,4),1.44,3.27,1.351)
-  const paint=set(scene),people=cast(scene)
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const {paint,meter}=set(scene),people=cast(scene)
+  let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
   const clock=()=>performance.now()/1000
+  const start=clock()
+  let stop=paused?start:0,delta=0
+  const elapsed=()=> (stop||clock())-start-delta
   let enabled=true,running=false,visible=true,frame=0,prev=-1
   let tx=0,ty=0,x=0,y=0
   function center(){tx=ty=0}
@@ -107,7 +122,8 @@ export function createRoom(canvas){
   canvas.addEventListener('pointercancel',center)
   function render(){
     x+=(tx-x)*.2;y+=(ty-y)*.2
-    people.pose(reduced.matches?0:clock(),reduced.matches,x,y)
+    const t=elapsed()
+    people.pose(t,paused,x,y);meter(t)
     renderer.render(scene,camera)
   }
   function resize(){
@@ -116,7 +132,7 @@ export function createRoom(canvas){
     const height=Math.min(590,Math.max(380,Math.round(canvas.clientHeight*1.25)))
     renderer.setSize(Math.round(height*ratio),height,false)
     camera.aspect=ratio;camera.updateProjectionMatrix()
-    camera.position.set(0,4.47,Math.max(8.21,11.34/ratio))
+    camera.position.set(0,4.895,Math.max(8.24,11.57/ratio))
     camera.lookAt(0,3.716,0)
     render()
   }
@@ -127,17 +143,23 @@ export function createRoom(canvas){
   }
   function schedule(){
     cancelAnimationFrame(frame)
-    running=enabled&&visible&&!document.hidden&&!reduced.matches
+    running=enabled&&visible&&!document.hidden&&!paused
     if(running)frame=requestAnimationFrame(tick)
     else if(enabled&&visible&&!document.hidden)render()
   }
   new ResizeObserver(resize).observe(canvas)
   if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule()}).observe(canvas)
   document.addEventListener('visibilitychange',schedule)
-  reduced.addEventListener('change',schedule)
   resize();schedule()
   return {
+    pause(value){
+      if(paused===value)return
+      if(value)stop=clock()
+      else {delta+=clock()-stop;stop=0}
+      paused=value
+      schedule()
+    },
     show(on){enabled=on;if(on)resize();else center();schedule()},
-    update(data,action){paint(data);people.react(action,clock());if(enabled)render()}
+    update(data,action){paint(data);people.react(action,elapsed());if(enabled)render()}
   }
 }

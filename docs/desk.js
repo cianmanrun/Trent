@@ -87,40 +87,71 @@ export function setupDesk(){
   const $=id=>document.getElementById(id)
   const canvas=$('arcade'),mode=$('mode'),portrait=$('portrait')
   const monitor=priceMonitor($('terminal'),portrait)
-  const key='tt-desk-view-v1'
-  let room,arcade=false,series=[],event
-  function show(on){
+  const key='tt-desk-view-v2'
+  const video=$('loop'),motion=$('motion')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let room,arcade=false,series=[],event,paused=reduced.matches,videoMode=false
+  function playback(){
+    const label=paused?'Play characters':'Pause characters'
+    motion.dataset.paused=String(paused)
+    motion.setAttribute('aria-label',label)
+    motion.title=label
+    room?.pause(paused)
+    if(!videoMode)return
+    if(paused||!arcade||document.hidden)video.pause()
+    else video.play().catch(error=>{
+      if(error.name==='NotAllowedError'){paused=true;playback()}
+    })
+  }
+  function show(on,remember=false){
     arcade=on
-    portrait.hidden=on;canvas.hidden=!on
-    mode.textContent=on?'Portrait':'3D arcade'
-    mode.title=on?'Show the portrait and price replay':'Play with two original 3D traders'
+    $('desk-loading').hidden=true
+    portrait.hidden=on;canvas.hidden=!on||videoMode;video.hidden=!on||!videoMode
+    mode.textContent=on?'Portrait':videoMode?'Arcade':'3D arcade'
+    mode.title=on?'Show the portrait and price replay':'Show the original arcade traders'
     mode.setAttribute('aria-pressed',on)
+    motion.hidden=!on
     monitor.show(!on)
     if(room)room.show(on)
-    if(on)room.update(series,event?.type)
-    try{localStorage.setItem(key,on?'arcade':'portrait')}catch{}
+    if(on)room?.update(series,event?.type)
+    playback()
+    if(remember)try{localStorage.setItem(key,on?'arcade':'portrait')}catch{}
   }
-  async function toggle(){
-    if(room)return show(!arcade)
-    mode.disabled=true;mode.textContent='Loading…'
-    try{
-      const {createRoom}=await import('./office.js?v=desk2')
-      if(!canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'}))throw Error('WebGL 2 unavailable')
-      room=createRoom(canvas)
-      show(true)
-    }catch{
-      room=null;show(false)
-      mode.textContent='Retry 3D'
-      mode.title='3D requires WebGL 2. Enable graphics acceleration and retry.'
-      $('speech').lastElementChild.textContent='3D unavailable. Enable WebGL 2 to retry.'
-    }finally{mode.disabled=false}
+  function fallback(){
+    room?.show(false)
+    room=null
+    videoMode=true
+    video.muted=true
+    video.src='./night-shift.mp4'
   }
-  mode.onclick=toggle
-  canvas.addEventListener('webglcontextlost',()=>{show(false)})
-  try{if(localStorage.getItem(key)==='arcade')queueMicrotask(toggle)}catch{}
+  async function openArcade(remember){
+    if(!room&&!videoMode){
+      mode.disabled=true;mode.textContent='Loading…'
+      try{
+        if(!canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'}))fallback()
+        else{
+          const {createRoom}=await import('./office.js?v=actors3')
+          room=createRoom(canvas)
+        }
+      }catch(error){
+        console.warn('Using the arcade recording.',error)
+        fallback()
+      }finally{mode.disabled=false}
+    }
+    show(true,remember)
+  }
+  mode.onclick=()=>arcade?show(false,true):openArcade(true)
+  motion.onclick=()=>{paused=!paused;playback()}
+  reduced.addEventListener('change',()=>{paused=reduced.matches;playback()})
+  document.addEventListener('visibilitychange',playback)
+  canvas.addEventListener('webglcontextlost',()=>{fallback();show(arcade)})
+  video.addEventListener('error',()=>{if(arcade){show(false);mode.hidden=true}})
+  let auto=true
+  try{auto=localStorage.getItem(key)!=='portrait'}catch{}
+  queueMicrotask(()=>auto?openArcade(false):show(false))
   return (data,item)=>{
     series=data;event=item
     monitor.update(data,item)
-    if(arcade)room.update(data,item?.type)
+    if(arcade)room?.update(data,item?.type)
   }
 }
