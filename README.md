@@ -1,13 +1,21 @@
-# Mr. Market
+# Toly & Trent
 
-[Dashboard](https://cianmanrun.github.io/Trent/) · [Stream layout](https://cianmanrun.github.io/Trent/?stream=1)
+[Open the desk](https://cianmanrun.github.io/Trent/)
 
-GitHub Pages serves the dated snapshot supplied with the original local viewer. The scene is animated, but its market data and Solscan links are from the capture. No trading process runs here.
+An independent parody with two original pixel robots. This is a browser-only preview. It does not measure real people or Discord activity, connect a wallet, execute trades, lock tokens, or report live market statistics. The contract and social handle are pending.
 
-## Local viewer
+## Try it
 
-Run `python server.py --open` (Python 3.9+) for the original read-only feed from mmarket.fun with snapshot fallback, or `python server.py --offline --open` to use the bundled capture. On Windows the original launchers are included.
+Serve the published directory with `python -m http.server 8080 --directory docs` and visit http://localhost:8080/. No dependencies are needed for the frontend.
 
-## Publishing
+- Pump or dump the price index, or trigger a test buy. No RPC requests are made.
+- Select a marker or event to replay its desk reaction. Replay does not affect the counters.
+- One sandbox minute per step, starting at index 100. At least 5% absolute close-to-open movement triggers one F-bomb. Rage equals the absolute percentage move times ten rounded to an integer, capped at 100. The window contains 60 candles.
+- The Transactions view is reserved for verified fee claims, buybacks and locks. No example transactions enter that view.
+- Motion respects the OS preference. A still rendering is used when WebGL 2 is unavailable.
 
-`python build_pages.py` verifies the original checksums and builds the static edition in `docs/`. GitHub Pages publishes that directory from main. WebGL 2 is required for the 3D room. Other browsers get the bundled portrait.
+## Source
+
+GitHub Pages serves only `docs/` on main. The previous imported site outside that directory is retained as provenance. Do not serve the repository root as the new site. `build_pages.py` extracts the original room and bundled Three.js (MIT) into `docs/renderer.js`. Run it only to regenerate that file. New characters are in `docs/bots.js`, preview logic in `docs/main.js`, and layout in `docs/index.html` and `docs/style.css`.
+
+Before launch, wire a verified data source to the correct mint and replace the sandbox with confirmed candle and transaction records. Setting the header fields alone does not activate a market maker.
