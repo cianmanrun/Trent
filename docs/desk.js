@@ -87,7 +87,7 @@ export function setupDesk(){
   const $=id=>document.getElementById(id)
   const canvas=$('arcade'),mode=$('mode'),portrait=$('portrait')
   const monitor=priceMonitor($('terminal'),portrait)
-  const key='tt-desk-view-v2'
+  const key='tt-desk-view-v3'
   const video=$('loop'),motion=$('motion')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let room,arcade=false,series=[],event,paused=reduced.matches,videoMode=false
@@ -108,7 +108,7 @@ export function setupDesk(){
     $('desk-loading').hidden=true
     portrait.hidden=on;canvas.hidden=!on||videoMode;video.hidden=!on||!videoMode
     mode.textContent=on?'Portrait':videoMode?'Arcade':'3D arcade'
-    mode.title=on?'Show the portrait and price replay':'Show the original arcade traders'
+    mode.title=on?'Show the portrait and price replay':'Show the animated desk'
     mode.setAttribute('aria-pressed',on)
     motion.hidden=!on
     monitor.show(!on)
@@ -122,7 +122,7 @@ export function setupDesk(){
     room=null
     videoMode=true
     video.muted=true
-    video.src='./night-shift.mp4'
+    video.src='./night-shift.mp4?v=duo4'
   }
   async function openArcade(remember){
     if(!room&&!videoMode){
@@ -130,8 +130,8 @@ export function setupDesk(){
       try{
         if(!canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'}))fallback()
         else{
-          const {createRoom}=await import('./office.js?v=actors3')
-          room=createRoom(canvas)
+          const {createRoom}=await import('./office.js?v=duo4')
+          room=await createRoom(canvas)
         }
       }catch(error){
         console.warn('Using the arcade recording.',error)

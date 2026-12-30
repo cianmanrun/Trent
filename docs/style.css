@@ -36,7 +36,7 @@ canvas{display:block;width:100%;height:100%}
 #portrait{position:absolute;inset:0;overflow:hidden}
 #terminal{position:absolute;display:block;background:#172744;clip-path:polygon(0 0,100% 0,100% 42%,89% 56%,89% 100%,0 100%)}
 #terminal:focus-visible,#terminal:hover{outline:none;box-shadow:inset 0 0 0 2px #fff}
-#arcade{image-rendering:pixelated}
+#arcade{image-rendering:auto}
 .desk-line{display:flex;gap:.7em;align-items:center;justify-content:space-between}
 #mode{flex:none;display:flex;align-items:center;gap:.48em;font-size:.86em;font-weight:700;border:1px solid var(--ink);padding:.57em .69em}
 #mode:before{content:"";display:block;width:.63em;height:.63em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}

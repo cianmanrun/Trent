@@ -38,8 +38,8 @@ export function megaphone(torso){
   return {
     pose(t,call,up,down,syllable,head){
       const swing=Math.sin(t*3.14),rest=1-call
-      delivery.set(.04,-.385,.739).applyQuaternion(head.quaternion).add(head.position)
-      horn.position.set(.49+.035*swing,1.022+.082*swing,.787+.058*Math.cos(t*2.73)).lerp(delivery,call)
+      delivery.set(.136,-.627,1.016).applyQuaternion(head.quaternion).add(head.position)
+      horn.position.set(.49+.035*swing,1.071+.082*swing,.787+.058*Math.cos(t*2.73)).lerp(delivery,call)
       horn.rotation.order='YXZ'
       horn.rotation.set(0,-.676-.13*rest*Math.sin(t*2.13)-.097*call,
         -.147*rest+.137*call+.104*Math.sin(t*4.61)+.184*up-.225*down)

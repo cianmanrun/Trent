@@ -1,6 +1,7 @@
 import {Renderer,Scene,Camera,Sun,Sky,Light} from './renderer.js?v=170'
 import {group,box,rod,panel,glow,add} from './mesh.js'
-import {cast} from './cast.js?v=actors3'
+import {cast} from './cast.js?v=duo4'
+import {portraitMaterial} from './face.js'
 
 const dark='#171830',chrome='#a7b0cb',teal=glow('#69f9dd'),orange=glow('#ff814c')
 function panorama(g,w,h){
@@ -95,7 +96,8 @@ function set(scene){
   })
   return {paint,meter}
 }
-export function createRoom(canvas){
+export async function createRoom(canvas){
+  const material=await portraitMaterial()
   const renderer=new Renderer({canvas,antialias:false,powerPreference:'low-power'})
   const scene=new Scene(),camera=new Camera(37,1,.1,60)
   scene.add(new Sky('#dae5ff','#ae6a91',1.26))
@@ -104,7 +106,7 @@ export function createRoom(canvas){
   add(scene,new Light('#ff9944',5.2,4),-2.89,3.46,.36)
   add(scene,new Light('#77d7ff',2.48,4),-.87,3.351,1.551)
   add(scene,new Light('#ffad8e',1.57,4),1.44,3.27,1.351)
-  const {paint,meter}=set(scene),people=cast(scene)
+  const {paint,meter}=set(scene),people=cast(scene,material)
   let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
   const clock=()=>performance.now()/1000
   const start=clock()
@@ -129,11 +131,11 @@ export function createRoom(canvas){
   function resize(){
     const ratio=canvas.clientWidth/canvas.clientHeight
     if(!ratio||!isFinite(ratio))return
-    const height=Math.min(590,Math.max(380,Math.round(canvas.clientHeight*1.25)))
+    const height=Math.min(810,Math.max(440,Math.round(canvas.clientHeight*1.68)))
     renderer.setSize(Math.round(height*ratio),height,false)
     camera.aspect=ratio;camera.updateProjectionMatrix()
-    camera.position.set(0,4.895,Math.max(8.24,11.57/ratio))
-    camera.lookAt(0,3.716,0)
+    camera.position.set(0,4.31,Math.max(8.436,11.48/ratio))
+    camera.lookAt(0,3.724,0)
     render()
   }
   function tick(ms){

@@ -7,8 +7,8 @@
 <meta name="description" content="Toly buys. Trent swears. Try the two fictional traders in a price sandbox before launch. An independent Solana parody.">
 <link rel="icon" href="./icon.svg">
 <link rel="preload" href="./fonts/mona.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=actors3">
-<script type="module" src="./main.js?v=actors3"></script>
+<link rel="stylesheet" href="./style.css?v=duo4">
+<script type="module" src="./main.js?v=duo4"></script>
 </head>
 <body>
 <header>
@@ -23,20 +23,20 @@
 <main>
   <section class="office" aria-label="The desk">
     <div class="frame" id="desk">
-      <img id="desk-loading" src="./arcade.webp" alt="" fetchpriority="high">
+      <img id="desk-loading" src="./arcade.webp?v=duo4" alt="" fetchpriority="high">
       <div id="portrait" hidden>
-        <img id="room" src="./toly-trent.webp" width="1448" height="1086" loading="lazy" alt="Y2K parody illustration of Toly and Trent at two CRT monitors overlooking the city at dusk">
+        <img id="room" src="./duo.webp" width="1448" height="1086" loading="lazy" alt="Y2K parody illustration of Toly and Trent at two CRT monitors overlooking the city at dusk">
         <button type="button" id="terminal" aria-label="Pause sandbox price replay" title="Pause sandbox price replay">
           <canvas id="tape" width="312" height="294" aria-hidden="true"></canvas>
         </button>
       </div>
-      <video id="loop" muted playsinline loop preload="none" poster="./arcade.webp" hidden aria-label="Loop of the arcade desk with a buyer typing and a caller using a megaphone"></video>
-      <canvas id="arcade" role="img" aria-label="An original 3D trader at a computer and a commentator with a megaphone" hidden></canvas>
+      <video id="loop" muted playsinline loop preload="none" poster="./arcade.webp?v=duo4" hidden aria-label="Loop of the arcade desk with a buyer typing and a caller using a megaphone"></video>
+      <canvas id="arcade" role="img" aria-label="Animated Y2K parody of Toly typing at the computer and Trent raising a megaphone" hidden></canvas>
     </div>
     <div class="desk-line">
       <div id="speech" aria-live="polite"><b>Oracle</b><span>I swear this was a quiet job.</span></div>
       <div class="views"><button id="motion" aria-label="Pause characters" title="Pause characters" hidden></button>
-      <button id="mode" type="button" aria-controls="desk" aria-pressed="false" title="Play with two original 3D traders">3D arcade</button></div>
+      <button id="mode" type="button" aria-controls="desk" aria-pressed="false" title="Show the animated desk">3D arcade</button></div>
     </div>
   </section>
   <section class="market">
@@ -78,7 +78,7 @@
   <h3>The buyback desk</h3>
   <p>The plan is to use creator fees to buy the token and lock the purchases for 100 years. The desk has no sell rule. There is no official mint yet and this preview never places orders or requests a wallet.</p>
   <h3>The desk</h3>
-  <p>The two original arcade characters are always on shift. The buyer types at the computer while the caller works the megaphone. Their idle movements never count as events. Switch to Portrait for the illustration and click the small monitor to pause or resume its price replay. Both views share one sandbox. Devices without WebGL 2 show a silent loop of the desk instead of event-specific poses.</p>
+  <p>The two characters are always on shift. The buyer types at the computer while the caller works the megaphone. Their idle movements never count as events. Switch to Portrait for the illustration and click the small monitor to pause or resume its price replay. Both views share one sandbox. Devices without WebGL 2 show a silent loop of the desk instead of event-specific poses.</p>
   <h3>The F-Bomb Oracle</h3>
   <p>When a one-minute candle closes at least 5% above or below its open, the oracle drops one F-bomb. Each percentage point of movement adds 10 points to that candle’s rage score, up to 100. Tap an event to replay it without counting it twice.</p>
   <h3>Try it here</h3>
