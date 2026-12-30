@@ -38,10 +38,14 @@ export function megaphone(torso){
   return {
     pose(t,call,up,down,syllable,head){
       const swing=Math.sin(t*3.14),rest=1-call
-      delivery.set(.136,-.627,1.016).applyQuaternion(head.quaternion).add(head.position)
-      horn.position.set(.49+.035*swing,1.071+.082*swing,.787+.058*Math.cos(t*2.73)).lerp(delivery,call)
+      // The far corner of the smile sits at x=.33. Keep the mouthpiece
+      // outside it, including the projected thickness of both barrel rings.
+      delivery.set(.515,-.646,.906).applyQuaternion(head.quaternion).add(head.position)
+      horn.position.set(.532+.035*swing,1.071+.082*swing,.787+.058*Math.cos(t*2.73)).lerp(delivery,call)
+      // Lift beside the cheek, then swing in. The wrist follows this arc.
+      horn.position.x+=.119*4*call*rest
       horn.rotation.order='YXZ'
-      horn.rotation.set(0,-.676-.13*rest*Math.sin(t*2.13)-.097*call,
+      horn.rotation.set(0,-.676-.13*rest*Math.sin(t*2.13)-.138*call,
         -.147*rest+.137*call+.104*Math.sin(t*4.61)+.184*up-.225*down)
       rays.forEach((r,i)=>{
         r.visible=call>.78&&syllable>.39

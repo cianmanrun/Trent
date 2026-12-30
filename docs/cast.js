@@ -1,7 +1,7 @@
 // Toly & Trent. Independent parody using the supplied Y2K portrait.
 import {group,shape} from './mesh.js'
-import {megaphone,armRig} from './props.js?v=duo5'
-import {sculpt} from './face.js?v=duo5'
+import {megaphone,armRig} from './props.js?v=duo6'
+import {sculpt} from './face.js?v=duo6'
 
 function actor(scene,x,hot,material){
   const suit=hot?'#282133':'#737eaf', edge=hot?'#352940':'#818ab8'
@@ -38,7 +38,7 @@ function actor(scene,x,hot,material){
     torso.rotation.y=(still?0:lookX*.086)*(1-call)
     const idleYaw=hot?-.018-.154*glance+.061*sin(p*2.08):-.102+.083*sin(p*1.96)+.375*glance
     head.rotation.set(.052+nod-.091*call-.067*glance+down*.077-up*.094+.088*lookY*(1-call),
-      (idleYaw+.114*lookX)*(1-call)+(.238+.039*sin(t*4.26))*call,
+      (idleYaw+.114*lookX)*(1-call)+(.119+.026*sin(t*4.26))*call,
       .059*sin(p*2.73)+.079*call*sin(t*5.22)-buy*.083)
     head.position.set(.037*sin(2.06*p),2.335+.021*sin(4*p)+.042*call,.056+.035*cos(2.1*p))
     const blink=still?0:max(pulse((p+.17*sin(1.36*p))%3.53-.36,.147),pulse(p%7.21-4.19,.104))

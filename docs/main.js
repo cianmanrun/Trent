@@ -1,6 +1,6 @@
 
 
-import {setupDesk} from './desk.js?v=duo5'
+import {setupDesk} from './desk.js?v=duo6'
 const desk=setupDesk()
 const $=id=>document.getElementById(id)
 const chart=$('chart'), ctx=chart.getContext('2d')

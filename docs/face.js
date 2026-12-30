@@ -19,10 +19,11 @@ export async function portraitMaterial(){
   return new Basic({map,side:2})
 }
 
-function surface(parent,mat,vertices,indices){
+function surface(parent,mat,vertices,indices,tones){
   const geo=new Geometry()
   geo.setAttribute('position',new Attribute(new Float32Array(vertices*3),3))
   if(mat.map)geo.setAttribute('uv',new Attribute(new Float32Array(vertices*2),2))
+  if(tones)geo.setAttribute('color',new Attribute(tones,3))
   geo.setIndex(indices)
   const obj=mesh(parent,mat,geo)
   obj.frustumCulled=false
@@ -39,11 +40,14 @@ export function sculpt(parent,hot,mat){
     [.691,.671,.612,0],[.926,.426,.472,.055],[1.03,.022,.04,.132]],12)
   const parts=[]
   function vertex([u,v,d],mandible){
-    const px=(u-cx)*U,py=(cy-v)*U,pz=d*U
+    // Carry the far cheek around the smile. Evaluate the same field on
+    // both sides of the lip seam and keep the portrait UVs unchanged.
+    const volume=hot?smooth((u-1046)/48)*bump((v-518)/76,0):0
+    const px=(u-cx+volume*11)*U,py=(cy-v)*U,pz=(d+volume*31)*U
     const side=Math.abs(u-centerX)
     const hinge=smooth((v-477)/56)*smooth((170-side)/103)
     const cheek=smooth((v-452)/48)*smooth((155-side)/96)*.2
-    const parted=smooth((56-side)/27)
+    const parted=hot?smooth((57-side)/44):smooth((56-side)/27)
     const weight=cheek+(mandible?hinge*parted*.81:0)
     const eye=eyes[u>cx?1:0]
     const [x,y,rx,ry,bx,by]=eye
@@ -78,7 +82,14 @@ export function sculpt(parent,hot,mat){
     const j=i*2
     if(i)tris.push(j-2,j-1,j,j-1,j,j+1)
   })
-  parts.push({attr:surface(parent,new Basic({color:'#411321',side:2}),throat.length,tris),verts:throat})
+  const tones=new Float32Array(throat.length*3)
+  throat.forEach(({u},i)=>{
+    const warm=i%2*bump((u-centerX)/37,0)
+    tones.set([.031+.087*warm,.004+.009*warm,.01+.015*warm],3*i)
+  })
+  const shade=hot?{vertexColors:true}:{color:'#411321'}
+  const lining=surface(parent,new Basic({...shade,side:2}),throat.length,tris,hot?tones:null)
+  parts.push({attr:lining,verts:throat})
   // Eyelids close on a curved lash line. The surface follows the socket,
   // rather than scaling the flat iris or translating the entire portrait.
   const lids=eyes.map(([x,y,rx,ry],i)=>{
@@ -89,7 +100,7 @@ export function sculpt(parent,hot,mat){
     return {skin,edge,x,y,rx,ry,i}
   })
   return function pose(open,closed,gaze,expression,clock){
-    const angle=.216*open, sn=Math.sin(angle),cs=Math.cos(angle)
+    const angle=(hot?.173:.216)*open, sn=Math.sin(angle),cs=Math.cos(angle)
     const raise=expression*.049+.014*Math.sin(clock*3.2)
     for(const {attr,verts} of parts){
       for(let i=0;i<verts.length;i++){
