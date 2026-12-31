@@ -1,14 +1,15 @@
 import {scan,inventory,vaults} from './solana.js?v=3'
 import {readout} from './display.js?v=vfd1'
 import {setupDesk} from './desk.js?v=prod5'
-import {json,config,runtime,wallet,validKey,metrics,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js'
+import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=8'
+import {transactionStats,sol,tokens} from './stats.js?v=8'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
 const chart=$('chart'),ctx=chart.getContext('2d')
 const short=s=>s.slice(0,5)+'…'+s.slice(-5)
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:9})
 const fullTime=t=>new Date(t*1000).toISOString().replace('T',' ').slice(0,16)+' UTC'
-let data=[],events=[],receipts=[],current,focus,ledger=false,settings=null,pool=null,all=[]
+let data=[],events=[],receipts=[],current,focus,ledger=true,settings=null,pool=null,all=[]
 let book=null,readingWallet=false,supply=null
 let source='',failed=false,busy=false,lastCheck=0,unavailable=false,account=null,accountAt=0,scanned=false,liveStart=minute(now())
 function node(name,text,cls){
@@ -22,28 +23,22 @@ function link(el,url){
   return el
 }
 const stale=()=>!data.length||now()-data.at(-1).t>210||failed
-function balances(){
-  const buys=receipts.filter(r=>r.kind==='Buyback'),fund=receipts.filter(r=>r.kind==='Funding')
-  const sum=arr=>fmt(arr.reduce((a,r)=>a+r.lamports,0)/1e9)
-  const locked=receipts.filter(r=>r.kind==='Lock')
-  const rawLocked=locked.reduce((s,r)=>s+BigInt(r.amount),0n)
-  const share=supply&&Number(supply)>0?fmt(Number(rawLocked)*100/Number(supply))+'%':'—'
-  const deposits=scanned?sum(fund):'—'
-  const paid=scanned&&settings.mint?sum(buys):'—'
-  return [['Reserve · SOL',account==null?'—':fmt(account/1e9)],['Direct funding · SOL',deposits],
-    ['Buyback debits · SOL',paid],['Buybacks',paid==='—'?'—':buys.length],
-    ['Tokens received',paid==='—'?'—':fmt(buys.reduce((a,r)=>a+Number(r.amount)/10**r.decimals,0))],
-    ['Average debit · SOL',buys.length?fmt(buys.reduce((a,r)=>a+r.lamports,0)/1e9/buys.length):'—'],
-    ['Claim net · SOL',scanned?sum(receipts.filter(r=>r.kind==='Claim')):'—'],
-    ['Locks',paid==='—'?'—':locked.length],['Tokens locked',paid==='—'?'—':fmt(Number(rawLocked)/10**(locked[0]?.decimals??0))],
-    ['Supply locked',scanned?share:'—']]
-}
+let lastStats=''
 function renderStats(){
-  const stats=ledger?balances():metrics(stale()?[]:all,now())
-  $('stats').replaceChildren(...stats.map(([label,value])=>{
+  const stats=ledger?transactionStats({account,scanned,receipts,supply,mint:settings?.mint,decimals:settings?.decimals}):metrics(data,now())
+  $('basis').textContent=ledger?(book?.pending?'Syncing':book?.scannedAt&&now()-book.scannedAt>120?'As of '+stamp(book.scannedAt)+' UTC':'All time'):'Last 60 min'
+  const key=JSON.stringify(stats)
+  if(key===lastStats)return
+  lastStats=key
+  $('stats').replaceChildren(...stats.map(([label,value,hint])=>{
     const box=node('div'),dd=node('dd')
-    if(String(value).length>9)dd.className='amount'
-    readout(dd,value)
+    box.title=hint
+    const str=String(value)
+    if(str.length>9||str.includes(',')||str.endsWith('%')){
+      dd.className='amount'
+      dd.textContent=str
+      if(str.length>13)dd.classList.add('precise')
+    }else readout(dd,value)
     box.append(node('dt',label),dd)
     return box
   }))
@@ -53,11 +48,11 @@ function tab(chain){
   $('chain').setAttribute('aria-pressed',chain)
   $('events').setAttribute('aria-pressed',!chain)
   $('ledger').hidden=!chain;$('log').hidden=chain
-  $('basis').textContent=chain?'Solana · Mainnet':'1m candles'
-  $('statsTitle').textContent=chain?'Buyback desk':'F-Bomb Oracle'
+  $('statsTitle').textContent=chain?'Buybacks & locks':'F-Bomb Oracle'
   updateNote()
+  if(events.some(e=>(e.t<logStart)!==(e.t<windowStart(now()))))renderRows()
   renderStats()
-  if(chain){balance();readReserve()}
+  if(chain&&settings&&(!book||now()-book.scannedAt>10))readReserve()
 }
 function renderReceipts(){
   const lines=receipts.map(r=>{
@@ -66,17 +61,23 @@ function renderReceipts(){
     const el=node('div',undefined,'receipt')
     if(r.kind==='Lock')el.title='Unlocks '+fullTime(r.unlockAt)+' · '+r.escrow
     const a=link(node('a','Solscan ↗'),'https://solscan.io/tx/'+r.signature)
-    el.append(node('b',r.kind),node('span',fmt(r.lamports/1e9)),node('span',r.amount?fmt(Number(r.amount)/10**r.decimals):'—'),dt,a)
+    const direction=r.kind==='Buyback'?'−':'+'
+    const cash=r.kind==='Lock'?'—':(r.lamports?direction:'')+sol(r.lamports)
+    const coin=r.amount?tokens(r.amount,r.decimals):'—'
+    el.append(node('b',r.kind==='Funding'?'Deposit':r.kind),node('span',cash,cash==='—'?'absent':''),
+      node('span',coin,coin==='—'?'absent':''),dt,a)
     return el
   })
-  if(!lines.length)lines.push(node('strong',scanned?'No matching receipts':'Awaiting reserve records'),
-    node('p','Deposits, fee claims, buybacks and 100-year locks appear here after finalization. Open Reserve to check the wallet.'))
+  if(!lines.length)lines.push(node('strong',scanned?'No transactions yet':book?.pending?'Reading older transactions':'Checking the reserve…'),
+    node('p','Deposits, fee claims, buybacks and 100-year locks appear here once Solana confirms them. Each entry links to Solscan.'))
   $('receipts').replaceChildren(...lines)
 }
 function updateNote(){
   $('note').textContent=ledger?'Finalized · UTC':events.length?'Select a row to replay':'UTC'
 }
+let logStart=0
 function renderRows(){
+  logStart=windowStart(now())
   updateNote()
   const list=$('rows')
   const entries=events.slice().reverse().map(e=>{
@@ -88,7 +89,13 @@ function renderRows(){
     row.onclick=()=>select(e)
     return row
   })
+  const older=entries.findIndex(row=>Number(row.dataset.t)<logStart)
+  if(older!==-1){
+    entries.splice(older,0,node('div','Earlier · outside the last 60 min','older'))
+    if(older===0)entries.unshift(node('p',data.at(-1)?.t>=logStart?'No alerts in the last 60 minutes.':'No reported trades in the last 60 minutes.','empty'))
+  }
   if(!entries.length)entries.push(node('p',!settings?.mint?'Alerts begin after launch. A 5% move in one minute triggers a reaction.':!data.length?'Waiting for closed candles.':'No qualifying move in the displayed candles.','empty'))
+  for(const row of entries)if(row.dataset.t)row.setAttribute('aria-current',Number(row.dataset.t)===current?.t)
   list.replaceChildren(...entries)
 }
 function select(item,trigger=true){
@@ -101,6 +108,7 @@ function select(item,trigger=true){
   plot()
 }
 function render(){
+  if(events.some(e=>(e.t<logStart)!==(e.t<windowStart(now()))))renderRows()
   const last=data.at(-1)
   chart.setAttribute('aria-label',last?'$TT one-minute candles in USD. Select an event to inspect its candle.':'$TT candlestick layout. No price data yet.')
   const pair=$('pair')
@@ -145,7 +153,7 @@ function showBudget(){
   $('pumpFees').textContent=fees?fmt(fees.pumpFees/1e9)+' SOL':'—'
   $('swapFees').textContent=fees?fmt(fees.swapFees/1e9)+' WSOL':'—'
   const outstanding=inventory(book)
-  $('outstanding').textContent=outstanding===null||!settings?.mint?'—':fmt(Number(outstanding)/10**settings.decimals)
+  $('outstanding').textContent=outstanding===null||!settings?.mint?'—':tokens(outstanding,settings.decimals)
   $('reserveRead').textContent=book?.scannedAt?'Finalized · '+fullTime(book.scannedAt):'Waiting for a finalized read'
 }
 link($('pumpFees'),'https://solscan.io/account/'+vaults.curve)
@@ -171,10 +179,20 @@ async function archive(cfg){
   setBook(a)
 }
 function setBook(a){
-  book=a
-  showBudget()
   const before=receipts[0]?.signature
-  receipts=a.receipts.filter(r=>validKey(r.signature,64)&&['Funding','Buyback','Lock','Claim'].includes(r.kind)&&Number.isSafeInteger(r.lamports)&&Number.isSafeInteger(r.t))
+  const seen=new Set()
+  receipts=a.receipts.filter(r=>{
+    if(!r||!validKey(r.signature,64)||seen.has(r.signature)||!['Funding','Buyback','Lock','Claim'].includes(r.kind))return false
+    if(!Number.isSafeInteger(r.lamports)||r.lamports<0||!Number.isSafeInteger(r.t))return false
+    if(['Buyback','Lock'].includes(r.kind)){
+      if(!settings?.mint||!Number.isInteger(r.decimals)||r.decimals!==settings.decimals||!/^[0-9]{1,20}$/.test(r.amount))return false
+      if(r.kind==='Lock'&&!Number.isSafeInteger(r.unlockAt))return false
+    }else if(r.amount!=null)return false
+    seen.add(r.signature)
+    return true
+  })
+  book={...a,receipts}
+  showBudget()
   if(accountAt<a.scannedAt){
     account=a.balance;accountAt=a.scannedAt
     $('amount').textContent=fmt(account/1e9)+' SOL'
@@ -183,6 +201,7 @@ function setBook(a){
   supply=a.supply
   scanned=!a.pending
   renderReceipts();plot()
+  if(ledger)renderStats()
   const b=receipts.find(r=>r.kind==='Buyback')
   if(b&&receipts[0]===b&&b.signature!==before&&b.t>=liveStart) {
     desk(data,{type:'buy'})
@@ -198,7 +217,6 @@ async function readReserve(){
     const a=await scan(cfg.mint,book||{receipts:[]})
     if(cfg!==settings||book&&book.slot>a.slot)return
     setBook({...a,scannedAt:now()})
-    if(ledger)renderStats()
   }catch{/* Keep the last finalized snapshot on RPC outages. */}
   finally{readingWallet=false}
 }
@@ -242,7 +260,7 @@ function install(cfg){
     $('social').querySelector('b').textContent='@'+cfg.x
     $('social').setAttribute('aria-label','X @'+cfg.x)
   }else{$('social').removeAttribute('aria-label');$('social').removeAttribute('href');$('social').querySelector('b').textContent='TBA'}
-  render();update(cfg,true);if(cfg.mint)readReserve()
+  render();update(cfg,true);if(ledger||cfg.mint)readReserve()
 }
 
 // Static Y positions in the empty plot. These are drawing coordinates only:
@@ -431,7 +449,7 @@ async function reconnect(){
   await sync(true)
   await Promise.allSettled([update(settings,true),readReserve()])
 }
-renderRows();renderReceipts();tab(false);render();sync(true)
+renderRows();renderReceipts();tab(true);render();sync(true)
 setInterval(()=>{if(!document.hidden&&navigator.onLine){sync();update(settings)}},15000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync(true);update(settings,true)}})
 window.addEventListener('online',reconnect)

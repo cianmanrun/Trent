@@ -81,7 +81,6 @@ dd{margin-top:.23em}
 .row .cyan,.row span.cyan{color:var(--cyan)}
 button.row:hover,button.row[aria-current=true]{background:#fca31118}
 button.row:focus-visible{outline-offset:-2px}
-#ledger .labels{grid-template-columns:30% 18% 20% 18% 14%}
 #ledger strong{display:block;margin:2em 0 .35em;font:900 1.27em var(--dot);color:var(--amber)}
 #ledger p{max-width:35em;line-height:1.5}
 footer{margin-top:2.3em;color:#dda45d;font-size:.9em}
@@ -140,7 +139,7 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
 #address{display:block;margin-top:.65em;overflow-wrap:anywhere;font:700 1.07em/1.6 var(--dot)}
 #amount{font-size:1.6em;color:var(--amber)}
 #receipts{max-height:20em;overflow-y:auto;scrollbar-color:var(--edge) var(--bg)}
-.receipt{display:grid;grid-template-columns:30% 18% 20% 18% 14%;padding:.72em 0;border-bottom:1px solid var(--rule)}
+.receipt{display:grid;padding:.72em 0;border-bottom:1px solid var(--rule)}
 .receipt>*{min-width:0;overflow-wrap:anywhere}
 .receipt a{color:var(--cyan);text-align:right}
 .empty{padding:1.6em 0;max-width:38em;line-height:1.6}
@@ -152,7 +151,7 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
   #detail{font-size:.74em;letter-spacing:0;max-width:94%}
   .tools div{gap:.35em}
   .tools button{padding:.54em .48em}
-  .receipt,#ledger .labels{grid-template-columns:24% 20% 22% 16% 18%;font-size:.82em}
+  .receipt,#ledger .labels{font-size:.82em}
   .receipt{font-size:.88em}
   #stats dd{font-size:1.14em}
   #index{font-size:1em}
@@ -165,7 +164,6 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
   .tools div{justify-content:center}
   .key strong{font-size:.8em}
   #ledger .labels{letter-spacing:0;font-size:.72em}
-  .receipt,#ledger .labels{grid-template-columns:26% 18% 21% 15% 20%}
 }
 
 #ca b,#social b{text-transform:none}
@@ -181,4 +179,29 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
 }
 @media(max-width:365px){
   nav{font-size:.72em}
+}
+
+#stats dd.amount{font:700 1.24em/1.34 var(--dot);font-variant-numeric:tabular-nums;align-content:center;min-height:1.34em}
+#stats dd.precise{font-size:1.08em}
+#stats .display{max-width:100%}
+#stats .digits{min-width:0}
+.older{padding:.9em 0;border-bottom:1px solid var(--rule);font:900 .88em var(--dot);text-transform:uppercase;color:var(--cyan)}
+.receipt,#ledger .labels{grid-template-columns:18% 23% 30% 13% 16%}
+.receipt{align-items:center;font-variant-numeric:tabular-nums}
+.receipt span{padding-right:.5em}
+@media(max-width:660px){
+  #stats dd.amount{font-size:1.12em}
+  #stats dd.precise{font-size:.96em}
+  .receipt,#ledger .labels{grid-template-columns:22% 21% 23% 15% 19%}
+  #ledger .labels{grid-template-columns:1fr 18% 22%}
+  #ledger .labels span:nth-child(2),#ledger .labels span:nth-child(3){display:none}
+  .receipt{grid-template-columns:1fr 18% 22%;row-gap:.42em}
+  .receipt time{grid-area:1/2}
+  .receipt a{grid-area:1/3}
+  .receipt span:nth-child(2){grid-area:2/1}
+  .receipt span:nth-child(3){grid-area:2/2/3/4;text-align:right;padding:0}
+  .receipt span:nth-child(2):not(.absent)::after{content:" SOL"}
+  .receipt span:nth-child(3):not(.absent)::after{content:" $TT"}
+  .receipt .absent{visibility:hidden}
+  .receipt b{color:var(--hot)}
 }

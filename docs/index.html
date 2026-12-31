@@ -9,8 +9,8 @@
 <meta name="description" content="Toly buys. Trent swears. Follow $TT one-minute price moves, oracle alerts and Solana receipts. An independent Solana parody.">
 <link rel="icon" href="./icon.svg?v=prod2">
 <link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=prod7">
-<script type="module" src="./main.js?v=prod7"></script>
+<link rel="stylesheet" href="./style.css?v=prod8">
+<script type="module" src="./main.js?v=prod8"></script>
 </head>
 <body>
 <header>
@@ -46,20 +46,20 @@
     </div>
   </section>
   <section class="metrics">
-    <div class="title"><h2 id="statsTitle">F-Bomb Oracle</h2><small id="basis">1m candles</small></div>
+    <div class="title"><h2 id="statsTitle">Buybacks &amp; locks</h2><small id="basis">All time</small></div>
     <dl id="stats"></dl>
   </section>
   <section class="history">
     <div class="title">
-      <div class="switch"><button aria-pressed="false" id="chain">Transactions</button><button aria-pressed="true" id="events">Event log</button></div>
-      <small id="note">UTC</small>
+      <div class="switch"><button aria-pressed="true" aria-controls="ledger" id="chain">Transactions</button><button aria-pressed="false" aria-controls="log" id="events">Event log</button></div>
+      <small id="note">Finalized · UTC</small>
     </div>
-    <div id="log">
+    <div id="log" hidden>
       <div class="row labels"><span>UTC</span><span>Trigger</span><span>Move</span><span>Desk reaction</span><span>Rage</span></div>
       <div id="rows"></div>
     </div>
-    <div id="ledger" hidden>
-      <div class="labels"><span>Transaction</span><span>SOL</span><span>Tokens</span><span>Time</span><span>Proof</span></div>
+    <div id="ledger">
+      <div class="labels"><span>Type</span><span>SOL</span><span>$TT</span><span>UTC</span><span>Proof</span></div>
       <div id="receipts"></div>
     </div>
   </section>
@@ -72,10 +72,10 @@
   <h3>The F-Bomb Oracle</h3>
   <p>One qualifying minute gets one reaction. A 5% move scores 50 rage. A move of 10% or more scores 100. Pick a marker or an event to replay it without changing the count.</p>
   <h3>Reading the chart</h3>
-  <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The counters use the last hour of clock time. Gaps without reported trades are skipped. Idle character movement never counts as an alert.</p>
+  <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The Event log counts the last 60 completed minutes. Earlier events are kept below a divider. Rage scores refer only to triggered events. The largest rise and drop compare the open and close of each traded minute. Gaps without reported trades are skipped. Idle character movement never counts as an alert.</p>
   <h3>The reserve</h3>
   <p>Creator rewards go to the creator first. The creator can send SOL to the public reserve. Incoming SOL is counted as funding. Its source cannot be inferred from a transfer alone.</p>
-  <p>The plan is to buy $TT on either green or red candles and batch the tokens into 100-year Meteora locks. Only confirmed locks count. Buyback debits and claim credits exclude network fees and can include account rent. Check Reserve for operating status.</p>
+  <p>The plan is to buy $TT on either green or red candles and batch the tokens into 100-year Meteora locks. Only confirmed locks count. Buyback cost and claimed fees exclude network fees and can include account rent. Average buy is the SOL cost per transaction. Supply locked uses the current token supply. A dash means the value is not available. Check Reserve for operating status.</p>
   <h3>Sources</h3>
   <p>GeckoTerminal supplies pool candles. Indexing and network delays can affect the latest minute. Transactions are linked to Solana receipts. The artwork and dialogue are original parody.</p>
   <p>Inspired by <a href="https://x.com/toly/status/2061626317523788241" target="_blank" rel="noopener noreferrer">Toly’s oracle idea</a>. These are fictional reactions. We don’t read Discord or quote either person.</p>

@@ -73,16 +73,22 @@ export async function fetchMarket(cfg,lastPool=null,limit=180){
   const bars=await candles(cfg.mint,pool,limit)
   return {pool,bars}
 }
+export const windowStart=time=>minute(time)-3600
 export function metrics(bars,time){
-  const cutoff=minute(time)-3600
+  const cutoff=windowStart(time)
   const recent=bars.filter(b=>b.t>=cutoff&&b.t<minute(time)), hits=recent.filter(b=>b.type)
   const high=Math.max(...recent.map(b=>b.h)),low=Math.min(...recent.map(b=>b.l))
+  const rise=Math.max(0,...recent.map(b=>b.move)),fall=Math.min(0,...recent.map(b=>b.move))
   return [
-    ['F-bombs · 60 min',recent.length?hits.length:'—'],['Active minutes',recent.length||'—'],
-    ['On pumps',recent.length?hits.filter(b=>b.type==='up').length:'—'],
-    ['On dumps',recent.length?hits.filter(b=>b.type==='down').length:'—'],
-    ['Latest rage',recent.length?recent.at(-1).rage+' / 100':'—'],
-    ['Peak rage',recent.length?Math.max(...recent.map(b=>b.rage))+' / 100':'—'],
-    ['High · USD',usd(high)],['Low · USD',usd(low)]
+    ['F-bombs',recent.length?hits.length:'—','One alert per completed one-minute candle moving at least 5%.'],
+    ['Active minutes',recent.length||'—','Completed minutes with reported trading volume.'],
+    ['Pump alerts',recent.length?hits.filter(b=>b.type==='up').length:'—','One-minute gains of 5% or more.'],
+    ['Dump alerts',recent.length?hits.filter(b=>b.type==='down').length:'—','One-minute losses of 5% or more.'],
+    ['Last alert rage',hits.length?hits.at(-1).rage+' / 100':'—','Rage score of the latest alert, independent of replay selection.'],
+    ['Peak rage',hits.length?Math.max(...hits.map(b=>b.rage))+' / 100':'—','Highest score among triggered alerts.'],
+    ['Biggest rise',rise>0?signed(rise):'—','Largest positive one-minute change from open to close.'],
+    ['Biggest drop',fall<0?signed(fall):'—','Largest negative one-minute change from open to close.'],
+    ['High · USD',usd(high),'Highest traded price reported for the window.'],
+    ['Low · USD',usd(low),'Lowest traded price reported for the window.']
   ]
 }
