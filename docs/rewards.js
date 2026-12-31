@@ -70,11 +70,28 @@ export function totals(entries,unswept){
   const unclaimed=curve+swap+unswept
   return {earned:String(unclaimed+claimed),claimed:String(claimed),unclaimed:String(unclaimed),proofs:proofs.reverse()}
 }
-async function page(address,prior,slot,call){
+// A creator can have older, unrelated launches. Only shorten the scan when
+// the finalized SPL mint initialization itself proves the lower bound.
+export async function launchSlot(mint,slot,call){
+  try{
+    const limit=96
+    const rows=await call('getSignaturesForAddress',[mint,{commitment:'finalized',limit,minContextSlot:slot}])
+    if(!rows.length||rows.length>=limit)return startSlot
+    const first=rows.findLast(row=>row.err===null&&row.confirmationStatus==='finalized')
+    if(!Number.isSafeInteger(first?.slot)||first.slot<=startSlot||first.slot>slot)return startSlot
+    const tx=await call('getTransaction',[first.signature,{commitment:'finalized',encoding:'jsonParsed',maxSupportedTransactionVersion:1}])
+    if(tx?.meta?.err!==null||tx.slot!==first.slot||tx.transaction.signatures[0]!==first.signature)return startSlot
+    const all=[...tx.transaction.message.instructions,...(tx.meta.innerInstructions||[]).flatMap(g=>g.instructions)]
+    if(all.some(ix=>['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'].includes(ix.programId)&&
+       ['initializeMint','initializeMint2'].includes(ix.parsed?.type)&&ix.parsed.info?.mint===mint))return first.slot
+  }catch{}
+  return startSlot
+}
+async function page(address,prior,slot,call,floor){
   const query={commitment:'finalized',until:prior.cursor||undefined,before:prior.before,limit:24,minContextSlot:slot}
   const raw=await call('getSignaturesForAddress',[address,query])
-  const batch=raw.filter(s=>s.slot>=startSlot&&s.slot<=slot)
-  const done=raw.length<query.limit||raw.some(r=>r.slot<startSlot)
+  const batch=raw.filter(s=>s.slot>=floor&&s.slot<=slot)
+  const done=raw.length<query.limit||raw.some(r=>r.slot<floor)
   const newest=prior.newest||batch[0]?.signature||prior.cursor
   if(!done&&!batch.length)throw Error('Retry with next snapshot')
   return {state:done?{cursor:newest}:{cursor:prior.cursor,before:raw.at(-1).signature,newest},
@@ -86,7 +103,9 @@ export async function rewards(cfg,prior={},call=rpc){
   if(await call('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')throw Error('Wrong network')
   const {context:{slot},value}=await call('getMultipleAccounts',[[cfg.curve,track.pool],{commitment:'finalized',encoding:'base64'}])
   const pending=counter(value[0],false,cfg)+counter(value[1],true,cfg)
-  const [curve,amm]=await Promise.all([page(track.curveVault,prior.curve||{},slot,call),page(track.swapVault,prior.amm||{},slot,call)])
+  const floor=prior.mint===cfg.mint&&Number.isSafeInteger(prior.floor)&&prior.floor>=startSlot&&prior.floor<=slot
+    ?prior.floor:await launchSlot(cfg.mint,slot,call)
+  const [curve,amm]=await Promise.all([page(track.curveVault,prior.curve||{},slot,call,floor),page(track.swapVault,prior.amm||{},slot,call,floor)])
   const map=new Map((prior.entries||[]).map(r=>[r.signature,r]))
   const batch=[...new Map([...curve.rows,...amm.rows].map(s=>[s.signature,s])).values()].filter(s=>!map.has(s.signature))
   for(let i=0;i<batch.length;i+=4){
@@ -104,6 +123,6 @@ export async function rewards(cfg,prior={},call=rpc){
   const entries=(prior.syncing?[...newlyRead,...previous]:[...previous,...newlyRead]).sort((a,b)=>a.slot-b.slot)
   const catchUp=!!(prior.curve?.before||prior.amm?.before)
   const syncing=!!(curve.state.before||amm.state.before||catchUp)
-  return {mint:cfg.mint,creator:track.creator,slot,curve:curve.state,amm:amm.state,entries,
+  return {mint:cfg.mint,creator:track.creator,slot,floor,curve:curve.state,amm:amm.state,entries,
     syncing,stats:syncing?null:totals(entries,pending)}
 }

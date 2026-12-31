@@ -10,7 +10,15 @@ Use Node 22+ for `npm test`. The site and observer have no build step or npm run
 
 The separate oracle branch stores config.json and feed.json. An authenticated operator with GitHub CLI and Python (solders 0.27.1) can run `python ops/publish.py --check MINT` and then `python ops/publish.py MINT`. Use `--x HANDLE` for the social account. Publication checks the mainnet cluster, initialized mint, token program, supply and Pump bonding curve. It refuses silent mint replacement and uses a GitHub blob SHA to detect conflicts. It publishes no trading instructions. No wallet material belongs on GitHub.
 
-Open pages check the public Contents API rapidly for the first 50 seconds before launch, then periodically and on focus. A raw branch copy provides a slower fallback. GitHub rate limits, browser background throttling, indexer delay and CDN caching can delay updates. No guaranteed propagation time.
+Visible prelaunch tabs keep a renewable 42-second long poll open. The isolated Supabase function returns only a revision and commit hash. The browser fetches the actual settings from that immutable commit in this repository, verifies the revision, then starts market, wallet and fee reads in parallel. Branch and Contents reads remain independent fallbacks. A closed minute and an indexed market are required for the first candle. No guaranteed propagation time.
+
+## Launch notification operations
+
+For an existing installation, use an authenticated Supabase CLI with db query support, in addition to gh. Set SUPABASE_CLI to the absolute executable path to skip npx startup. Run the check and publish commands above. A successful GitHub write triggers the observer via push. If notification fails, run `python ops/notify_launch.py` to mirror the latest config commit without rewriting the journal. Only a higher revision or an identical retry can update the pointer. A publication never enables signing or spending.
+
+For a new installation, create the isolated table once with ops/trent-config.sql, deploy only trent-head with JWT verification disabled for public GET, then run the notification command. Set the matching project ref in ops/notify_launch.py and endpoint in docs/launch.js. The function uses the runtime anonymous key and table SELECT only. It has no client-controlled database query. Keep CLI credentials out of the repository. Shared service quotas and downtime can affect notification. After activation the long poll stops. To disable it, remove only this function and the isolated table. The GitHub fallback continues to operate.
+
+The fee scan skips pre-mint vault history only after checking a finalized SPL mint initialization for this exact mint. A missing proof keeps the full configured scan window. Never infer total earnings from an intermediate page.
 
 ## Observations
 

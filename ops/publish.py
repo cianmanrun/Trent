@@ -60,7 +60,12 @@ def main():
     print(json.dumps(cfg))
     if args.check:return
     body=dict(branch='oracle',message='Publish verified market settings',sha=current['sha'],content=base64.b64encode((json.dumps(cfg)+'\n').encode()).decode())
-    subprocess.run(['gh','api',url,'-X','PUT','--input','-','--silent'],input=json.dumps(body).encode(),check=True)
+    from notify_launch import notify
+    result=subprocess.check_output(['gh','api',url,'-X','PUT','--input','-'],input=json.dumps(body).encode())
     print('Published to oracle. No transfer was authorized.',flush=True)
-    subprocess.run(['gh','workflow','run','observer.yml','--ref','main','--repo','cianmanrun/Trent'],check=True)
+    try:
+        notify(cfg['revision'],json.loads(result)['commit']['sha'])
+    except Exception as exc:
+        raise SystemExit('GitHub write succeeded, notification failed ('+type(exc).__name__+'). Retry python ops/notify_launch.py, not publication.')
+    # The push already triggers observer.yml. A dispatch is redundant and can cancel a running scan.
 if __name__=='__main__':main()

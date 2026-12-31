@@ -1,5 +1,6 @@
+import {watchLaunch} from './launch.js'
 import {scan,inventory,partner,rpc} from './solana.js?v=two12'
-import {rewards} from './rewards.js?v=two12'
+import {rewards} from './rewards.js?v=launch14'
 import {combine,owners,subscribe,holding} from './tracking.js?v=two12'
 import {readout} from './display.js?v=vfd1'
 import {watchBuys} from './reactions.js?v=act10'
@@ -330,6 +331,7 @@ function install(cfg){
   if(settings&&cfg.revision<=settings.revision)return
   const changed=cfg.mint!==settings?.mint||cfg.pool!==settings?.pool
   settings=cfg
+  if(cfg.mint)releaseChanged()
   if(changed){
     stopFeed?.()
     holdings=[null,null];known=[[],[]];secondary=null;rewardBook=null;failures.clear();inflight.clear()
@@ -356,7 +358,15 @@ function install(cfg){
     $('social').querySelector('b').textContent='@'+cfg.x
     $('social').setAttribute('aria-label','X @'+cfg.x)
   }else{$('social').removeAttribute('aria-label');$('social').removeAttribute('href');$('social').querySelector('b').textContent='TBA'}
-  render();update(cfg,true);if(ledger||cfg.mint)readReserve()
+  render()
+  update(cfg,true)
+  if(ledger||cfg.mint)readReserve()
+  // Retry discovery while a new trading pair is being indexed.
+  if(cfg.mint&&changed){
+    for(const delay of [3500,8500]){
+      setTimeout(()=>{if(settings===cfg&&!data.length&&!document.hidden&&navigator.onLine)update(cfg)},delay)
+    }
+  }
 }
 
 // Static Y positions in the empty plot. These are drawing coordinates only:
@@ -521,13 +531,7 @@ async function directRead(){
     install(config(await r.json()))
   }finally{apiBusy=false}
 }
-// Limit the fast path on the public API. The regular observer keeps
-// working when the visitor shares a network with a depleted GitHub quota.
-const entry=now()
-const fast=setInterval(()=>{
-  if(settings?.mint||now()-entry>50){clearInterval(fast);return}
-  if(!document.hidden&&navigator.onLine)directRead().catch(()=>{})
-},2500)
+const releaseChanged=watchLaunch(()=>settings,install)
 async function sync(direct=false){
   if(reading)return
   reading=true
