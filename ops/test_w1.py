@@ -28,6 +28,27 @@ class Operator(unittest.TestCase):
         self.j=w.Journal(':memory:',self.mint)
         self.addCleanup(self.j.db.close)
 
+    def test_journal_isolation_and_legacy_resume(self):
+        with tempfile.TemporaryDirectory() as path:
+            root=Path(path)
+            other=Keypair().pubkey()
+            old=root/'w1-journal.sqlite'
+            j=w.Journal(old,self.mint)
+            j.stage('a','buy',100,5000000,9)
+            self.assertEqual(w.journal_path(root,self.mint),old)
+            with self.assertRaises(w.Halt):w.journal_path(root,other)
+            j.finish('a',77)
+            with self.assertRaises(w.Halt):w.journal_path(root,other)
+            j.stage('b','burn',100,0,10)
+            j.finish('b',78)
+            j.db.close()
+            new=w.journal_path(root,other)
+            self.assertNotEqual(new,old)
+            j=w.Journal(new,other)
+            self.assertEqual(j.state(),(0,0,0))
+            j.db.close()
+            self.assertEqual(w.journal_path(root,self.mint),old)
+
     def order(self):
         curve=w.pda(w.PUMP,b'bonding-curve',self.mint)
         keys=[meta(w.SYS)]*2+[meta(self.mint),meta(curve),meta(w.ata(curve,self.mint,w.TOKEN22)),

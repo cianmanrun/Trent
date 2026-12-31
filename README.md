@@ -31,7 +31,7 @@ The public observer refreshes the archive on workflow dispatch and a best-effort
 
 ## TTMM single reserve
 
-Issuer **5L29HbKFEhonLjJeaw9r1WMNkSHA2qjvCCN24eUvZgPk** signs creation only. Assign exactly 100% to **2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r** via Pump fee sharing. Verify the recipient's independent recovery backup first. Never use a program-derived vault as the beneficiary. This configuration expects a finalized SOL pair and a locked one-shareholder split. Do not publish another mint or use the old Trent wallet.
+Issuer **6fPQCxC9Q4hy2pHJCupRbKfvqnymwftsCzvQqw4UPr2o** signs creation only. Assign exactly 100% to **2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r** via Pump fee sharing. Verify the recipient's independent recovery backup first. Never use a program-derived vault as the beneficiary. This configuration expects a finalized SOL pair and a locked one-shareholder split. Do not publish another mint or use the old Trent wallet.
 
 ## Local operation
 

@@ -1,5 +1,5 @@
 import {validKey,wallet} from './market.js?v=split27'
-export const partner='5L29HbKFEhonLjJeaw9r1WMNkSHA2qjvCCN24eUvZgPk'
+export const partner='6fPQCxC9Q4hy2pHJCupRbKfvqnymwftsCzvQqw4UPr2o'
 // Before $TTMM launch. Exclude older, unrelated operator history.
 export const startSlot=488089884
 export const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'

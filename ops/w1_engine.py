@@ -17,7 +17,7 @@ from solders.signature import Signature
 
 P = Pubkey.from_string
 W1 = P('2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r')
-W2 = P('5L29HbKFEhonLjJeaw9r1WMNkSHA2qjvCCN24eUvZgPk')
+W2 = P('6fPQCxC9Q4hy2pHJCupRbKfvqnymwftsCzvQqw4UPr2o')
 PUMP = P('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P')
 SWAP = P('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA')
 SPL = P('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA')
@@ -311,6 +311,35 @@ def preflight(ixs,mint,program,units,limit,call=rpc,held=0,claim=False):
     require(0<debit<=limit+(EXTRA if limit else FEE) and after['lamports']>=(CUSHION if limit else 0),'Unexpected SOL debit')
     require(account_units(out,mint,program)==(held+units if limit else 0),'Token delta mismatch')
     return msg,validity['lastValidBlockHeight']
+
+def journal_path(root,mint):
+    """Reuse existing history and reject any unresolved prior release under the W1 lock."""
+    name=str(P(str(mint)))
+    dest=root/('w1-journal-'+name+'.sqlite')
+    legacy=root/'w1-journal.sqlite'
+    candidates=[]
+    for path in root.glob('w1-journal*.sqlite'):
+        db=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=2)
+        try:
+            mints=list(db.execute('SELECT DISTINCT mint FROM tx'))
+            require(len(mints)<=1,'Mixed reserve history')
+            if not mints:
+                continue
+            prior=mints[0][0]
+            require(path==legacy or path.name=='w1-journal-'+prior+'.sqlite','Misnamed reserve journal')
+            if prior==name:
+                candidates.append(path)
+                continue
+            require(not db.execute('SELECT 1 FROM tx WHERE finalized IS NULL OR error IS NOT NULL').fetchone(),
+                    'Review unresolved transaction on previous mint')
+            held=sum((1 if kind=='buy' else -1)*int(units) for kind,units in
+                     db.execute("SELECT kind,units FROM tx WHERE kind IN ('buy','burn')"))
+            require(held==0,'Review unmatched inventory on previous mint')
+        finally:
+            db.close()
+    require(len(candidates)<=1,'Duplicate reserve journals')
+    return candidates[0] if candidates else dest
+
 
 class Journal:
     """Only public transaction identifiers. Never persist signed payloads."""

@@ -38,7 +38,7 @@ def owner_session(cfg,ceiling,stop,send,approved,deadline):
         mint,program,_=engine.verify_release(cfg)
         from w1_standby import creation_proof
         engine.require(creation_proof(cfg,488272896),'Missing issuer creation signature')
-        journal=engine.Journal(ROOT/'w1-journal.sqlite',mint)
+        journal=engine.Journal(engine.journal_path(ROOT,mint),mint)
         def authorize(msg):
             engine.require(not stop.is_set() and time.monotonic()<deadline,'Stopped')
             owner=runpy.run_path(str(panel))['local']()

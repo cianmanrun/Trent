@@ -30,6 +30,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument('mint',nargs='?')
     p.add_argument('--x')
+    p.add_argument('--creation',help='Finalized Pump creation signature to verify for a busy issuer')
     p.add_argument('--check',action='store_true')
     args=p.parse_args()
     if not args.mint and not args.x:p.error('Supply mint or --x')
@@ -58,6 +59,9 @@ def main():
         cfg.update(mint=str(key),curve=str(curve),tracking=tracking(key,curveinfo,mint["owner"]),decimals=info['info']['decimals'])
         verify_release(cfg,rpc)
         from w1_standby import creation_proof
+        if args.creation:
+            from solders.signature import Signature
+            cfg['creation']=str(Signature.from_string(args.creation))
         proof=creation_proof(cfg,488272896,rpc)
         if not proof:
             raise SystemExit('Awaiting finalized Pump creation signed by the TTMM issuer')
