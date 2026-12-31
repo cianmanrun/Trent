@@ -28,3 +28,14 @@ No signing keys, trading permission or withdrawal capabilities are distributed w
 ## Reserve reconciliation
 
 Reserve reads both the Pump creator vault and the PumpSwap wrapped SOL account for the reserve public key. Verify the address derivations with `python ops/verify_vaults.py`. Pump rent is excluded. These balances cannot be attributed to an individual mint if the wallet is shared. A separate issuing account must send SOL to the reserve for that funding to appear. Bought less locked compares observed trades with matched lock receipts, not arbitrary token deposits.
+
+
+## Optional operator preflight
+
+This isolated CLI runs no payment service. It is not bundled with Pages or installed by Actions. On a separate, keyless environment use `npm ci --prefix ops --ignore-scripts`, then `node ops/preview.cjs PATH_TO_CONFIG_JSON 0 --watch`. Use a local copy of oracle/config.json from a trusted checkout. The watcher reads the file every cycle and refuses a different live mint until restarted. It reads finalized balances and rechecks every five seconds plus RPC latency. It regenerates previews on changed wallet state or after one minute. RPC errors leave the reserve untouched.
+
+A nonzero second argument is the upper quote amount in integer lamports to test against available balance, excluding network fees and rent. It is never an authorization. A 1% quote cushion applies only to this preflight. The market route follows the SOL bonding curve or canonical PumpSwap pool. The tool checks claimable creator fees and previews the entire unmatched purchased balance for an immutable Meteora cliff. These independent previews run against current state, so a hypothetical buy does not produce spendable tokens.
+
+The tool generates no reserve signatures and never broadcasts. A dry run cannot prove a future transaction will land. An unattended payment service would still require explicit approval, an isolated policy signer, durable pending transaction reconciliation, funding rules, rent reserve, slippage and lock batch policy. No original private backend or private policy is included.
+
+The optional SDK tree imports legacy transitive packages flagged by npm audit. Keep package scripts disabled and never run this preview with wallet credentials. The browser and the automated journal do not depend on this tree.
