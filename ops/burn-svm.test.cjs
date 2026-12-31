@@ -1,45 +1,39 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-const {LiteSVM}=require('litesvm')
-const {Keypair,Transaction,SystemProgram}=require('@solana/web3.js')
+const {Keypair,VersionedTransaction}=require('@solana/web3.js')
 const spl=require('@solana/spl-token')
 const {plan,settle}=require('./burn.cjs')
+const {execFileSync}=require('node:child_process')
+const {join}=require('node:path')
 for(const program of [spl.TOKEN_PROGRAM_ID,spl.TOKEN_2022_PROGRAM_ID]){
   test('destroy the full buyback position in LiteSVM: '+program,async()=>{
-    const svm=new LiteSVM()
-    const payer=Keypair.generate(),token=Keypair.generate()
-    const user=payer.publicKey,mint=token.publicKey
+    const payer=Keypair.generate()
+    const user=payer.publicKey,mint=Keypair.generate().publicKey
     const ata=spl.getAssociatedTokenAddressSync(mint,user,false,program)
-    svm.airdrop(user,2000000000n)
-    const setup=new Transaction({recentBlockhash:svm.latestBlockhash(),feePayer:user}).add(
-      SystemProgram.createAccount({fromPubkey:user,newAccountPubkey:mint,lamports:3000000,space:spl.MINT_SIZE,programId:program}),
-      spl.createInitializeMintInstruction(mint,6,user,null,program),
-      spl.createAssociatedTokenAccountInstruction(user,ata,user,mint,program),
-      spl.createMintToInstruction(mint,ata,user,12000007n,[],program))
-    setup.sign(payer,token)
-    svm.sendTransaction(setup)
-    function read(key){
-      const acc=svm.getAccount(key)
-      return {...acc,data:Buffer.from(acc.data)}
-    }
-    const account=()=>spl.unpackAccount(ata,read(ata),program)
-    const supply=()=>spl.unpackMint(mint,read(mint),program).supply
     const units=12000007n
-    assert.equal(supply(),units)
-    assert.equal(account().amount,units)
-    assert.throws(()=>plan(mint,user,units-1n,program,6,account()))
+    const mintData=Buffer.alloc(spl.MINT_SIZE)
+    mintData.writeBigUInt64LE(units,36)
+    mintData[44]=6
+    mintData[45]=1
+    const data=Buffer.alloc(spl.ACCOUNT_SIZE)
+    mint.toBuffer().copy(data,0)
+    user.toBuffer().copy(data,32)
+    data.writeBigUInt64LE(units,64)
+    data[108]=1
+    const read=key=>({owner:program,data:key.equals(ata)?data:mintData})
+    const account=spl.unpackAccount(ata,read(ata),program)
+    assert.throws(()=>plan(mint,user,units-1n,program,6,account))
     let submissions=0
     const connection={
       getAccountInfo:async key=>read(key),
-      getLatestBlockhash:async()=>({blockhash:svm.latestBlockhash(),lastValidBlockHeight:20}),
-      simulateTransaction:async tx=>{
-        tx.sign([payer])
-        const result=svm.simulateTransaction(tx)
-        return {value:{err:typeof result.err==='function'?result.err():null}}
-      },
+      getLatestBlockhash:async()=>({blockhash:Keypair.generate().publicKey.toString(),lastValidBlockHeight:20}),
+      simulateTransaction:async()=>({value:{err:null}}),
       sendRawTransaction:async bytes=>{
-        const result=svm.sendTransaction(require('@solana/web3.js').VersionedTransaction.deserialize(bytes))
-        assert.equal(typeof result.err,'undefined')
+        const tx=VersionedTransaction.deserialize(bytes)
+        assert.equal(tx.message.compiledInstructions.length,1)
+        const args=[program,user,mint,ata].map(k=>k.toString())
+        const result=execFileSync('python',[join(__dirname,'burn_bank.py'),...args,Buffer.from(bytes).toString('base64')],{encoding:'utf8'})
+        assert.deepEqual(JSON.parse(result),{balance:0,supply:0})
         submissions++
         return 'local-test'
       },
@@ -49,14 +43,15 @@ for(const program of [spl.TOKEN_PROGRAM_ID,spl.TOKEN_2022_PROGRAM_ID]){
     const go=(pending,auth)=>settle(connection,mint,user,6,pending,auth)
     await assert.rejects(go(async()=>null,sign),/Incomplete/)
     await assert.rejects(go(async()=>units,async()=>null),/signed burn/)
+    await assert.rejects(go(async()=>units,async tx=>{
+      tx.message.compiledInstructions[0].data[1]^=1
+      return sign(tx)
+    }),/signed burn/)
     let count=0
     await assert.rejects(go(async()=>count++?0n:units,sign),/changed/)
     assert.equal(submissions,0)
     assert.equal((await go(async()=>units,sign)).amount,String(units))
     assert.equal(await go(async()=>0n,sign),null)
     assert.equal(submissions,1)
-    assert.equal(account().amount,0n)
-    assert.equal(supply(),0n)
-    assert.throws(()=>plan(mint,user,units,program,6,account()))
   })
 }

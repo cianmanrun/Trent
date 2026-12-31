@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['ops/burn*.cjs', 'ops/package*.json', '.github/workflows/burn-test.yml']
+    paths: ['ops/burn*.cjs', 'ops/burn_bank.py', 'ops/package*.json', '.github/workflows/burn-test.yml']
 permissions:
   contents: read
 jobs:
@@ -17,5 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: solders==0.27.1
       - run: npm ci --prefix ops --ignore-scripts --no-audit
       - run: node --test ops/burn-svm.test.cjs tests/*.test.mjs

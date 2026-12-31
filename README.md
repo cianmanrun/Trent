@@ -57,4 +57,4 @@ This repository does not deploy a signer or purchase service.
 
 Linux CI uses LiteSVM, disposable in-memory accounts and both token programs.
 Run `npm ci --prefix ops --ignore-scripts` followed by
-`node --test ops/burn-svm.test.cjs` on a supported host.
+`node --test ops/burn-svm.test.cjs` on Linux with Python 3.12 and solders 0.27.1.
