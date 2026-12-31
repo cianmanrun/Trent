@@ -33,6 +33,17 @@ function isPurchase(ix,mint,wallet){
   if(code==='66063d1201daebea'||code==='38fc74089edfcd5f')return a[2]===mint&&a[6]===wallet
   return code!=='c62e1552b4d9e870'&&a[1]===mint&&a[2]===wsol&&a[v3?8:13]===wallet
 }
+// Old snapshots included W2's atomic launch purchase. Keep the historical
+// correction scoped to the exact verified create_v2 signature, never a time window.
+export const launchSignature="5AgLKsm6P3R5Bi5U62P9KpFoB3ccaML9dDBFLLsUvi9mAbvRxp9AA6KWgRtvU5viZDKWEUPJL3sMYiWLmXGem6Um"
+export function isLaunchBuy(r){
+  return r.kind==='Buyback'&&r.signature===launchSignature
+}
+function createsMint(ix,mint){
+  if(ix.programId!==pump||ix.accounts?.[0]!==mint)return false
+  const id=prefix(ix.data)
+  return id==='181ec828051c0777'||id==='d6904cec5f8b31b4'
+}
 export function receipt(tx,mint,signature,walletOverride){
   const owner=walletOverride??wallet
   const msg=tx?.transaction?.message,m=tx?.meta
@@ -92,6 +103,8 @@ export function receipt(tx,mint,signature,walletOverride){
     }
     return {...base,kind:'Burn',amount:burned.toString(),decimals:pre[0].uiTokenAmount.decimals,lamports:0}
   }
+  // A buy bundled with Pump create/create_v2 is initial inventory.
+  if(owner===partner&&(signature===launchSignature||ix.some(i=>createsMint(i,mint))))return
   // Include net wrapped SOL spent, without counting wrapping twice.
   const wrapped=list=>total((list||[]).filter(b=>b.owner===owner&&b.mint===wsol))
   const spend=-BigInt(net)+(mint===wsol?0n:wrapped(m.preTokenBalances)-wrapped(m.postTokenBalances))
@@ -165,7 +178,7 @@ export async function scan(mint,prior,call=rpc,owner=wallet){
     if(entry&&(!extra||['Buyback','Burn'].includes(entry.kind)))batch.push(entry)
   }
   const newest=prior.pending?.newest||page[0]?.signature||cursor
-  const all=new Map([...prior.receipts,...batch].map(x=>[x.signature,x]))
+  const all=new Map([...prior.receipts,...batch].filter(r=>!extra||!isLaunchBuy(r)).map(x=>[x.signature,x]))
   return {owner,fees,supply,balance:balance?.value??null,slot:extra?Math.max(prior.slot||0,rows[0]?.slot||0):balance.context.slot,receipts:[...all.values()].sort((a,b)=>b.slot-a.slot),
     cursor:done?newest:cursor,pending:done?null:{before:page.at(-1).signature,newest}}
 }

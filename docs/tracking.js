@@ -1,11 +1,12 @@
 import {wallet,validKey} from './market.js'
-import {partner,rpc} from './solana.js?v=two12'
+import {partner,rpc,isLaunchBuy} from './solana.js?v=launch16'
 
 export const owners=[wallet,partner]
 export function combine(primary,secondary){
   const seen=new Set(),rows=[]
   for(const [index,source] of [primary,secondary].entries()){
     for(const r of source?.receipts||[]){
+      if(index&&isLaunchBuy(r))continue
       if(r.owner&&r.owner!==owners[index])continue
       if(index&&r.kind!=='Buyback'&&r.kind!=='Burn')continue
       const key=owners[index]+':'+r.signature

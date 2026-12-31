@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {wallet} from '../docs/market.js'
 import {combine,holding,owners} from '../docs/tracking.js'
-import {partner,startSlot,scan,receipt,decode,pump,swap,wsol} from '../docs/solana.js'
+import {launchSignature,partner,startSlot,scan,receipt,decode,pump,swap,wsol} from '../docs/solana.js'
 import {feeEvents,totals,rewards} from '../docs/rewards.js'
 
 const mint='7LpRAe2eSVZeEtJkFJafofWxBL6w5Jt8ZqSLKey8pump'
@@ -41,6 +41,18 @@ test('second wallet catches routed Pump buys, respects start slot and only advan
   assert.equal(r.receipts.length,1)
   assert.equal(r.receipts[0].lamports,15)
   assert.equal(r.cursor,sig)
+  const initial={...r.receipts[0],signature:launchSignature}
+  assert.deepEqual(combine(null,{receipts:[initial,...r.receipts]}),r.receipts)
+  const create={programId:pump,accounts:[mint]}
+  tx.transaction.message.instructions.push(create)
+  for(const id of ['181ec828051c0777','d6904cec5f8b31b4']){
+    create.data=encode(Buffer.from(id,'hex'))
+    assert.equal(receipt(tx,mint,sig,partner),undefined)
+    const cleaned=await scan(mint,{receipts:[initial]},call,partner)
+    assert.deepEqual(cleaned.receipts,[])
+  }
+  create.accounts=[wallet]
+  assert.equal(receipt(tx,mint,sig,partner).kind,'Buyback')
 })
 function encode(raw){
   let n=BigInt('0x'+raw.toString('hex')),out=''
