@@ -1,4 +1,4 @@
-import {usd,stamp} from './market.mjs'
+import {usd,stamp} from './market.js'
 // Standalone price replay. No writes to market data, counters or the oracle.
 function priceMonitor(button,screen){
   const tape=button.querySelector('canvas'),g=tape.getContext('2d')
@@ -129,7 +129,7 @@ export function setupDesk(){
     room=null
     videoMode=true
     video.muted=true
-    video.src='./night-shift.mp4?v=prod1'
+    video.src='./night-shift.mp4?v=prod2'
   }
   async function openArcade(remember){
     if(!room&&!videoMode){
@@ -137,7 +137,7 @@ export function setupDesk(){
       try{
         if(!canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'}))fallback()
         else{
-          const {createRoom}=await import('./office.js?v=prod1')
+          const {createRoom}=await import('./office.js?v=prod2')
           room=await createRoom(canvas)
         }
       }catch(error){

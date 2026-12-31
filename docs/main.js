@@ -1,6 +1,6 @@
 import {scan} from './solana.js'
 import {readout} from './display.js?v=vfd1'
-import {setupDesk} from './desk.js?v=prod1'
+import {setupDesk} from './desk.js?v=prod2'
 import {json,config,runtime,wallet,validKey,metrics,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
