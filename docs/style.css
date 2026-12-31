@@ -22,7 +22,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offse
 header,nav,.handle,.title,.tools,.switch,.tools div,#speech,.key,.legend,.desk-line{display:flex;align-items:center}
 header{gap:1.44em;flex-wrap:wrap;margin-bottom:2em}
 h1,h2,.key strong,.switch button{font:900 1.39em/1 var(--dot);letter-spacing:.018em;color:var(--amber);text-shadow:var(--bloom)}
-h1{font-size:2.02em;white-space:nowrap}
+h1{display:flex;align-items:center;gap:.38em;font-size:2.02em;white-space:nowrap}
+.brand-mark{width:1.48em;height:1.48em;flex:none;border-radius:15%}
 .line{font-weight:500;color:var(--hot);font-size:1.07em}
 nav{margin-left:auto;gap:.7em}
 #rules,.handle{font:900 1em/1 var(--dot);letter-spacing:.055em;padding:.59em .81em;text-transform:uppercase;white-space:nowrap}
@@ -168,7 +169,7 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
 }
 
 #ca b,#social b{text-transform:none}
-@media(max-width:760px),(min-width:921px) and (max-width:1080px){
+@media(max-width:1080px){
   #social[href] b{display:none}
 }
 @media(max-width:570px){
@@ -223,3 +224,26 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
 .legend .burn{background:var(--amber);margin-left:.4em}
 @media(max-width:520px){.legend{gap:.24em;font-size:.72em}.legend .burn,.legend .buy{margin-left:.2em}.key{gap:.16em}.key #index{font-size:.95em}}
 @media(max-width:365px){.legend{font-size:.63em}.key #index{font-size:.79em}}
+
+@media(min-width:571px) and (max-width:700px){
+  header{column-gap:.55em}
+  h1{font-size:1.81em}
+  nav{font-size:.88em;gap:.42em}
+  #rules,.handle{padding-inline:.55em;letter-spacing:0}
+}
+@media(max-width:470px){
+  header{column-gap:.36em}
+  nav{font-size:clamp(10px,2.77vw,11px)}
+  h1{font-size:4.45vw}
+  .brand-mark{width:1.56em;height:1.56em}
+}
+@media(max-width:365px){
+  nav{font-size:clamp(9.1px,2.78vw,10px)}
+  #rules,.handle{padding-inline:.29em}
+}
+@media(max-width:386px){
+  body{padding-inline:.65em}
+  header{column-gap:.2em}
+  h1{gap:.25em}
+  nav{gap:.24em}
+}
