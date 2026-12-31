@@ -1,10 +1,26 @@
 """Publish a verified mint to the oracle branch using existing gh credentials. Never signs SOL transactions."""
+from verify_vaults import vaults
 import argparse, base64, json, subprocess, urllib.request, os
 from concurrent.futures import ThreadPoolExecutor
 from solders.pubkey import Pubkey
 repo='repos/cianmanrun/Trent'
 url=repo+'/contents/config.json'
 pump=Pubkey.from_string('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P')
+swap=Pubkey.from_string('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA')
+wsol=Pubkey.from_string('So11111111111111111111111111111111111111112')
+def tracking(key,curveinfo,program):
+    owners=['56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC','Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL']
+    associated=Pubkey.from_string('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL')
+    accounts=[str(Pubkey.find_program_address([bytes(Pubkey.from_string(k)),bytes(Pubkey.from_string(program)),bytes(key)],associated)[0]) for k in owners]
+    data=base64.b64decode(curveinfo['data'][0])
+    if data[:8]!=bytes([23,183,248,55,96,216,172,96]) or len(data)<81:
+        raise SystemExit('Unrecognized Pump curve')
+    creator=Pubkey.from_bytes(data[49:81])
+    auth=Pubkey.find_program_address([b'pool-authority',bytes(key)],pump)[0]
+    pool=Pubkey.find_program_address([b'pool',bytes(2),bytes(auth),bytes(key),bytes(wsol)],swap)[0]
+    curve_vault,_,amm_vault=vaults(str(creator))
+    return dict(accounts=accounts,creator=str(creator),pool=str(pool),curveVault=curve_vault,swapVault=amm_vault)
+
 def rpc(method,params):
     data=json.dumps(dict(id=1,jsonrpc='2.0',method=method,params=params)).encode()
     req=urllib.request.Request(os.environ.get('SOLANA_RPC') or 'https://solana-rpc.publicnode.com',data,{'Content-Type':'application/json'})
@@ -35,7 +51,7 @@ def main():
         if info['type']!='mint' or not info['info']['isInitialized'] or int(info['info']['supply'])<1:raise SystemExit('No active token supply')
         is_pump=bool(curveinfo and curveinfo['owner']==str(pump))
         if not is_pump:raise SystemExit('Missing Pump curve for mint')
-        cfg.update(mint=str(key),curve=str(curve),decimals=info['info']['decimals'])
+        cfg.update(mint=str(key),curve=str(curve),tracking=tracking(key,curveinfo,mint["owner"]),decimals=info['info']['decimals'])
     if args.x:
         import re
         if not re.fullmatch('[A-Za-z0-9_]{1,15}',args.x):raise SystemExit('Invalid handle')

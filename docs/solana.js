@@ -1,9 +1,12 @@
 import {validKey,wallet} from './market.js'
-const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
-const swap='pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'
-const wsol='So11111111111111111111111111111111111111112'
+export const partner='Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL'
+// Before $TT launch. Exclude older, unrelated operator history.
+export const startSlot=488089884
+export const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
+export const swap='pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'
+export const wsol='So11111111111111111111111111111111111111112'
 const base58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-function decode(s){
+export function decode(s){
   if(!s||s.length>1000)return ''
   let n=0n
   for(const c of s){
@@ -39,7 +42,7 @@ export function receipt(tx,mint,signature,walletOverride){
   const delta=m.postBalances[idx]-m.preBalances[idx]
   if(!Number.isSafeInteger(delta))return
   const fee=idx===0?(m.fee??0):0
-  const base={signature,t:tx.blockTime,slot:tx.slot,fee}
+  const base={signature,t:tx.blockTime,slot:tx.slot,fee,owner}
   if(delta>0&&!msg.accountKeys[idx].signer){
     const deposits=msg.instructions.filter(ix=>ix.programId==='11111111111111111111111111111111'&&
       ix.parsed?.type==='transfer'&&ix.parsed.info.destination===owner&&ix.parsed.info.source!==owner)
@@ -82,16 +85,22 @@ export function receipt(tx,mint,signature,walletOverride){
     if(burned!==-gain)return
     for(const [index,amount] of sources){
       const a=pre.find(b=>b.accountIndex===index),b=post.find(b=>b.accountIndex===index)
+      if(!b&&total([a])===amount&&ix.some(i=>i.programId===a.programId&&i.parsed?.type==='closeAccount'&&
+        i.parsed.info.account===msg.accountKeys[index].pubkey&&i.parsed.info.owner===owner))continue
       if(!b||a.programId!==b.programId||a.uiTokenAmount.decimals!==b.uiTokenAmount.decimals||
         total([a])-total([b])!==amount)return
     }
     return {...base,kind:'Burn',amount:burned.toString(),decimals:pre[0].uiTokenAmount.decimals,lamports:0}
   }
-  if(gain<=0n||net>=0||!ix.some(i=>isPurchase(i,mint,owner)))return
-  return {...base,kind:'Buyback',lamports:-net,amount:String(gain),decimals:post[0].uiTokenAmount.decimals}
+  // Include net wrapped SOL spent, without counting wrapping twice.
+  const wrapped=list=>total((list||[]).filter(b=>b.owner===owner&&b.mint===wsol))
+  const spend=-BigInt(net)+(mint===wsol?0n:wrapped(m.preTokenBalances)-wrapped(m.postTokenBalances))
+  if(gain<=0n||spend<=0n||spend>BigInt(Number.MAX_SAFE_INTEGER)||!ix.some(i=>isPurchase(i,mint,owner)))return
+  return {...base,kind:'Buyback',lamports:Number(spend),amount:String(gain),decimals:post[0].uiTokenAmount.decimals}
 }
 export async function rpc(method,params=[]){
-  const endpoint=globalThis.process?.env?.SOLANA_RPC||'https://solana-rpc.publicnode.com'
+  const endpoint=globalThis.process?.env?.SOLANA_RPC||(method==='getTokenAccountsByOwner'
+    ?'https://api.mainnet-beta.solana.com':'https://solana-rpc.publicnode.com')
   const res=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({id:1,jsonrpc:'2.0',method,params}),signal:AbortSignal.timeout(10000)})
   if(!res.ok)throw Error('Solana RPC '+res.status)
@@ -129,13 +138,15 @@ export function inventory(book){
   const pending=count('Buyback')-count('Burn')
   return pending>=0n?pending:null
 }
-export async function scan(mint,prior,call=rpc){
+export async function scan(mint,prior,call=rpc,owner=wallet){
+  if(owner!==wallet&&owner!==partner)throw Error('Unexpected owner')
+  const extra=owner===partner
   const opts={commitment:'finalized'}
   const genesis=await call('getGenesisHash')
   if(genesis!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')throw Error('Wrong cluster')
-  const [balance,token,fees]=await Promise.all([call('getBalance',[wallet,opts]),
-    mint?call('getTokenSupply',[mint,opts]):null,readFees(call).catch(()=>null)])
-  const supply=token?.value.amount??null
+  const [balance,token,fees]=await Promise.all([extra?null:call('getBalance',[owner,opts]),
+    mint&&!extra?call('getAccountInfo',[mint,{...opts,encoding:'jsonParsed'}]):null,extra?null:readFees(call).catch(()=>null)])
+  const supply=token?.value?.data?.parsed?.info?.supply??null
   const batch=[],seen=new Set()
   let before,done=false
   // Work backwards until the last successful cursor. Resume even a long
@@ -143,17 +154,18 @@ export async function scan(mint,prior,call=rpc){
   const cursor=prior.cursor||null
   before=prior.pending?.before
   const until=cursor||undefined
-  const page=await call('getSignaturesForAddress',[wallet,{...opts,before,until,limit:48}])
+  const rows=await call('getSignaturesForAddress',[owner,{...opts,before,until,limit:48}])
+  const page=extra?rows.filter(s=>s.slot>=startSlot):rows
   done=page.length<48
   for(const s of page){
     if(s.err||s.confirmationStatus!=='finalized'||seen.has(s.signature))continue
     seen.add(s.signature)
-    const tx=await call('getTransaction',[s.signature,{...opts,encoding:'jsonParsed',maxSupportedTransactionVersion:0}])
-    const entry=receipt(tx,mint,s.signature)
-    if(entry)batch.push(entry)
+    const tx=await call('getTransaction',[s.signature,{...opts,encoding:'jsonParsed',maxSupportedTransactionVersion:1}])
+    const entry=receipt(tx,mint,s.signature,owner)
+    if(entry&&(!extra||['Buyback','Burn'].includes(entry.kind)))batch.push(entry)
   }
   const newest=prior.pending?.newest||page[0]?.signature||cursor
   const all=new Map([...prior.receipts,...batch].map(x=>[x.signature,x]))
-  return {fees,supply,balance:balance.value,slot:balance.context.slot,receipts:[...all.values()].sort((a,b)=>b.slot-a.slot),
+  return {owner,fees,supply,balance:balance?.value??null,slot:extra?Math.max(prior.slot||0,rows[0]?.slot||0):balance.context.slot,receipts:[...all.values()].sort((a,b)=>b.slot-a.slot),
     cursor:done?newest:cursor,pending:done?null:{before:page.at(-1).signature,newest}}
 }

@@ -206,3 +206,20 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
   .receipt .absent{visibility:hidden}
   .receipt b{color:var(--hot)}
 }
+
+.wallet-bar,#walletPick{display:flex;align-items:center;gap:.5em}
+.wallet-bar{margin-top:1em;justify-content:space-between;flex-wrap:wrap}
+#walletPick button{border:1px solid var(--edge);padding:.32em .7em;color:var(--amber);font:700 .92em var(--dot)}
+#walletPick button[aria-pressed=true]{background:var(--amber);color:var(--bg)}
+.wallet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em;padding:.83em 0;border-bottom:1px solid var(--rule)}
+.wallet-grid span{font:900 .88em/1.25 var(--dot);color:var(--cyan);text-transform:uppercase}
+.wallet-grid b{display:block;margin-top:.37em;font:600 1.17em var(--sans);color:var(--hot);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.receipt b small{display:block;font-size:.84em;color:var(--cyan);margin-top:.24em}
+.position{border-top:1px solid var(--rule);padding:.85em 0}
+.position a,.pubkey{display:block;overflow-wrap:anywhere;font:700 1em/1.45 var(--dot)}
+#rewardState,#claimProof,.pubkey{margin-top:.75em;display:block}
+@media(max-width:550px){.wallet-grid span{font-size:.76em}.wallet-grid b{font-size:1.14em}#syncState{font-size:.71em}}
+
+.legend .burn{background:var(--amber);margin-left:.4em}
+@media(max-width:520px){.legend{gap:.24em;font-size:.72em}.legend .burn,.legend .buy{margin-left:.2em}.key{gap:.16em}.key #index{font-size:.95em}}
+@media(max-width:365px){.legend{font-size:.63em}.key #index{font-size:.79em}}

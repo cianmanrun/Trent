@@ -11,6 +11,8 @@ on:
       - 'docs/market.js'
       - 'docs/lines.js'
       - 'docs/solana.js'
+      - 'docs/tracking.js'
+      - 'docs/rewards.js'
       - '.github/workflows/observer.yml'
 permissions:
   contents: write

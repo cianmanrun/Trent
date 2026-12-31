@@ -58,3 +58,29 @@ This repository does not deploy a signer or purchase service.
 Linux CI uses LiteSVM, disposable in-memory accounts and both token programs.
 Run `npm ci --prefix ops --ignore-scripts` followed by
 `node --test ops/burn-svm.test.cjs` on Linux with Python 3.12 and solders 0.27.1.
+
+## Two-wallet monitoring
+
+W1 remains the sole reserve. W2 (Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL)
+is a read-only source of token buys, burns and holdings. Both panels use the
+same mint. External funding and generic claim receipts are W1 only.
+Use ops/publish.py to publish a verified SOL-quoted Pump mint after launch.
+It derives the canonical pool, both associated token accounts and the creator
+vaults from the mint and on-chain curve. No operator wallet changes.
+
+The browser subscribes to finalized notifications and coalesces wakeups.
+It re-reads RPC independently every 12 seconds while visible. Callbacks and the
+scheduled observer share the receipt decoder. A delayed node can serve older
+snapshots. The UI shows the last read or a retry status. The observer discovers
+noncanonical token accounts, and the browser refreshes those and the two ATAs.
+Wallet history for W2 and fee attribution start at prelaunch slot 488089884.
+Do not reuse this journal for a previously launched mint.
+
+Creator totals use Pump and PumpSwap SOL counters plus recognized per-mint fee
+sweeps and legacy trading credits. A vault move is not a payout. An identified
+collection settles outstanding credits for that vault, including a matching
+shared-vault distribution. Keyed credits stop other mints' payouts from being
+reported as new earnings. Unknown creator changes or unsupported quote assets
+need a fresh audit. The feed does not account for arbitrary AMMs, off-chain
+trades, unrelated token transfers as buys, or exchange deposits as burns.
+Wallet filters affect the transactions list only. Settlement stays W1-only.

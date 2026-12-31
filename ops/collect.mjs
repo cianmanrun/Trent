@@ -1,5 +1,7 @@
 import {config,now,wallet,merge,compact,fetchMarket} from '../docs/market.js'
-import {scan} from './solana.mjs'
+import {scan,partner,rpc} from '../docs/solana.js'
+import {holding,owners} from '../docs/tracking.js'
+import {rewards} from '../docs/rewards.js'
 import {readFile,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 const root=process.argv[2]
@@ -31,6 +33,30 @@ async function market(){
     console.log('Market',pool,'closed candles',next.bars.length)
   }catch(e){console.error('Market unavailable',e.message);error=true}
 }
-await Promise.all([account(),market()])
+async function monitor(){
+  if(!cfg.mint)return
+  const read=async(name,f)=>{
+    try{await f()}catch(e){error=true;console.error(name,'unavailable',e.message)}
+  }
+  next.holdings??=[]
+  await Promise.all([
+    ...owners.map((owner,i)=>read('Balance '+i,async()=>{
+      next.holdings[i]={...await holding(cfg,owner),scannedAt:now()}
+    })),
+    read('Operator',async()=>{
+      next.secondary={...await scan(cfg.mint,next.secondary||{receipts:[]},rpc,partner),scannedAt:now()}
+    }),
+    read('Creator rewards',async()=>{
+      if(!cfg.tracking)return
+      let history=next.rewards||{}
+      for(let i=0;i<6;i++){
+        history=await rewards(cfg,history)
+        next.rewards={...history,scannedAt:now()}
+        if(!history.syncing)break
+      }
+    })
+  ])
+}
+await Promise.all([account(),market(),monitor()])
 await writeFile(join(root,'feed.json'),JSON.stringify(next)+'\n')
 if(error)process.exitCode=1

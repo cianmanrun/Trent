@@ -9,8 +9,8 @@
 <meta name="description" content="Toly buys. Trent swears. Follow $TT one-minute price moves, oracle alerts and Solana receipts. An independent Solana parody.">
 <link rel="icon" href="./icon.svg?v=prod2">
 <link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=act10">
-<script type="module" src="./main.js?v=burn11"></script>
+<link rel="stylesheet" href="./style.css?v=two12">
+<script type="module" src="./main.js?v=two12"></script>
 </head>
 <body>
 <header>
@@ -37,7 +37,7 @@
   <section class="market">
     <div class="frame plot">
       <div class="key"><strong>$TT · USD</strong><span id="index"></span></div>
-      <div class="legend"><i>F!</i> F-bomb <i class="buy">B</i> Buy</div>
+      <div class="legend"><i>F!</i> F-bomb <i class="buy">B</i> Buy <i class="burn">X</i> Burn</div>
       <canvas id="chart" role="img" aria-label="$TT candlestick layout. No price data yet."></canvas>
       <div id="detail">1m / USD / ±5% trigger</div>
     </div>
@@ -60,6 +60,18 @@
       <div id="rows"></div>
     </div>
     <div id="ledger">
+      <div class="wallet-bar">
+        <div id="walletPick" role="group" aria-label="Filter transactions">
+          <button aria-pressed="true">Both</button><button aria-pressed="false">W1</button><button aria-pressed="false">W2</button>
+        </div>
+        <small id="syncState" role="status">Awaiting CA</small>
+      </div>
+      <div class="wallet-grid">
+        <span>W1 held<b id="held1">—</b></span><span>W2 held<b id="held2">—</b></span><span>Total held · $TT<b id="heldTotal">—</b></span>
+      </div>
+      <div class="wallet-grid">
+        <span>Fees earned · SOL<b id="earned">—</b></span><span>Claimed · SOL<b id="claimed">—</b></span><span>Unclaimed · SOL<b id="unclaimed">—</b></span>
+      </div>
       <div class="labels"><span>Type</span><span>SOL</span><span>$TT</span><span>UTC</span><span>Proof</span></div>
       <div id="receipts"></div>
     </div>
@@ -74,12 +86,12 @@
   <p>Trent gets one line per qualifying minute. A wick crossing 5% doesn’t count if the candle closes inside the threshold. The price has to finish at least 5% up or down from the open.</p>
   <p>Trent has 96 lines, half for pumps and half for dumps. His language gets stronger at 8% and goes all out at 10%. A 5% move scores 50 rage. The score tops out at 100. Pick an F! marker or an Event log entry to replay the same line without adding another alert.</p>
   <h3>Reading the chart</h3>
-  <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The Event log counts the last 60 completed minutes. Earlier events are kept below a divider. Rage scores refer only to triggered events. The largest rise and drop compare the open and close of each traded minute. Gaps without reported trades are skipped. Idle character movement never counts as an alert.</p>
-  <h3>The reserve</h3>
+  <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The Event log counts the last 60 completed minutes. Earlier events are kept below a divider. Rage scores refer only to triggered events. The largest rise and drop compare the open and close of each traded minute. Gaps without reported trades are skipped. B marks a buyback and X marks a burn by either wallet. Both markers open Transactions. Idle character movement never counts as an alert.</p>
+  <h3>Two wallets, one ledger</h3>
   <p>Creator rewards go to the creator first. The creator can send SOL to the public reserve. Incoming SOL is counted as funding. Its source cannot be inferred from a transfer alone.</p>
   <h3>Buy back and burn</h3>
-  <p>The target is to burn 100% of the $TT bought by the reserve. A buyback adds to the pending amount. A separate finalized burn permanently reduces supply. No tokens are reserved for resale.</p>
-  <p>Burn coverage compares tokens burned by the reserve with tokens bought. Transfers and burns by other holders do not count. Follow the Solscan link on each row to inspect the transaction.</p>
+  <p>The target is to burn 100% of the $TT bought by W1 (reserve) and W2 (operator). A buyback adds to the pending amount. A separate finalized burn permanently reduces supply. No tokens are reserved for resale.</p>
+  <p>Burn coverage compares both wallets’ burns with their buybacks. The wallet selector filters receipts only. Holdings are live account balances. W1 claims are wallet-wide. $TT creator rewards are tracked separately by mint, including fees awaiting collection on the curve or pool. Transfers and burns by other holders do not count. Follow the Solscan link on each row to inspect the transaction.</p>
   <p>Buyback cost and claimed fees exclude network fees and can include account rent. A dash means data is unavailable or the ratio is undefined. Check Reserve for execution status.</p>
   <h3>Sources</h3>
   <p>GeckoTerminal supplies pool candles. Indexing and network delays can affect the latest minute. Transactions are linked to Solana receipts. The artwork and dialogue are original parody.</p>
@@ -87,15 +99,21 @@
 </dialog>
 <dialog id="fund" aria-labelledby="fundTitle">
   <form method="dialog"><button>Close</button></form>
-  <h2 id="fundTitle">SOL reserve</h2>
-  <h3>Solana · Mainnet</h3>
+  <h2 id="fundTitle">Wallets &amp; creator fees</h2>
+  <h3>W1 · SOL reserve</h3>
   <a id="address" target="_blank" rel="noopener noreferrer" href="https://solscan.io/account/56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC">56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC</a>
   <p id="amount">Reading balance…</p>
   <p id="checked"></p>
-  <h3>Unclaimed fees</h3>
-  <p>Pump · <a id="pumpFees">—</a><br>PumpSwap · <a id="swapFees">—</a></p>
-  <p>These are the reserve wallet’s own fee vaults. Fees earned by a separate creator wallet stay there until transferred.</p>
-  <h3>Pending burn</h3>
+  <h3>$TT creator rewards · SOL</h3>
+  <div class="wallet-grid"><span>Earned<b id="earnedDetail">—</b></span><span>Claimed<b id="claimedDetail">—</b></span><span>Unclaimed<b id="unclaimedDetail">—</b></span></div>
+  <small id="rewardState">Waiting for $TT</small>
+  <p>Fees accrue on Pump and PumpSwap. Moving them into a creator vault is not a claim. Earned is claimed plus unclaimed.</p>
+  <a id="creator" class="pubkey" hidden></a>
+  <a id="claimProof" hidden>Latest claim on Solscan ↗</a>
+  <h3>Tracked wallets · $TT</h3>
+  <div id="positions"></div>
+  <p>Balances include the associated token accounts and any additional $TT accounts discovered by the indexer.</p>
+  <h3>Pending burn · both wallets</h3>
   <p><span id="outstanding">—</span> tokens<br><small id="reserveRead"></small></p>
   <h3>Execution</h3>
   <p>Automatic purchases and burns are off. Deposits stay in the reserve until an authorized transaction is signed.</p>
