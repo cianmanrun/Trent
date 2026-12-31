@@ -71,7 +71,7 @@ def ata(owner,mint,program):
 
 
 def verify_release(cfg, call=rpc):
-    require(cfg.get('mint') and cfg['wallet']==str(W1),'No active TT release')
+    require(cfg.get('mint') and cfg['wallet']==str(W1),'No active TTMM release')
     require(call('getGenesisHash')==GENESIS,'Wrong network')
     mint = P(cfg['mint'])
     curve = pda(PUMP,b'bonding-curve',mint)

@@ -6,7 +6,7 @@ import {readout} from './display.js?v=vfd1'
 import {watchBuys} from './reactions.js?v=act10'
 import {setupDesk} from './desk.js?v=act10'
 import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=9'
-import {transactionStats,sol,tokens} from './stats.js?v=w1v15'
+import {transactionStats,sol,tokens} from './stats.js?v=ttmm20'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
 let bought=watchBuys(now())
@@ -67,7 +67,7 @@ function renderReceipts(){
     const dt=node('time',stamp(r.t))
     dt.title=fullTime(r.t)
     const el=node('div',undefined,'receipt')
-    if(r.kind==='Burn')el.title='Finalized $TT burn · '+fullTime(r.t)
+    if(r.kind==='Burn')el.title='Finalized $TTMM burn · '+fullTime(r.t)
     const a=link(node('a','Solscan ↗'),'https://solscan.io/tx/'+r.signature)
     const direction=r.kind==='Buyback'?'−':'+'
     const cash=r.kind==='Burn'?'—':(r.lamports?direction:'')+sol(r.lamports)
@@ -122,7 +122,7 @@ function select(item,trigger=true,replay=true){
 function render(){
   if(events.some(e=>(e.t<logStart)!==(e.t<windowStart(now()))))renderRows()
   const last=data.at(-1)
-  chart.setAttribute('aria-label',last?'$TT one-minute candles in USD. Select an event to inspect its candle.':'$TT candlestick layout. No price data yet.')
+  chart.setAttribute('aria-label',last?'$TTMM one-minute candles in USD. Select an event to inspect its candle.':'$TTMM candlestick layout. No price data yet.')
   const pair=$('pair')
   if(pool){
     link(pair,'https://www.geckoterminal.com/solana/pools/'+pool)
@@ -135,7 +135,7 @@ function render(){
   $('index').classList.toggle('long',!!last&&usd(last.c).length>8)
   $('health').textContent=!navigator.onLine?'Offline · reconnecting':
     !settings&&unavailable?'Feed unavailable':!settings?.mint?'CA · TBA':
-    !last?(failed?'$TT · Market data unavailable':'$TT · Awaiting first close'):
+    !last?(failed?'$TTMM · Market data unavailable':'$TTMM · Awaiting first close'):
     (stale()?'Last candle · ':source+' · ')+stamp(last.t)+' UTC'
   renderStats()
   plot()
@@ -184,7 +184,7 @@ function refreshPanel(){
     $(key).textContent=text
     $(key+'Detail').textContent=text
   }
-  $('rewardState').textContent=!hasMint?'Waiting for $TT':failures.has('fees')?'Reconnecting · last verified values':rewardBook?.syncing?'Reading earlier fee receipts':
+  $('rewardState').textContent=!hasMint?'Waiting for $TTMM':failures.has('fees')?'Reconnecting · last verified values':rewardBook?.syncing?'Reading earlier fee receipts':
     stats?'Finalized · '+timeOf(rewardBook.scannedAt)+' UTC':'Reading creator fees…'
   const creator=settings?.tracking?.creator
   $('creator').hidden=!creator
@@ -355,7 +355,7 @@ function install(cfg){
     ca.querySelector('b').textContent=short(cfg.mint)
     ca.dataset.compact=cfg.mint.slice(0,3)+'…'+cfg.mint.slice(-3)
     ca.title=cfg.mint
-    ca.setAttribute('aria-label','Open $TT on Pump, '+cfg.mint)
+    ca.setAttribute('aria-label','Open $TTMM on Pump, '+cfg.mint)
     link(ca,'https://pump.fun/coin/'+cfg.mint)
     $('copy').disabled=false
   }else{

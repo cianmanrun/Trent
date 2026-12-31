@@ -29,12 +29,12 @@ export function transactionStats({account,scanned,complete=scanned,receipts,deci
   return [
     ['Reserve · SOL',account==null?missing:sol(account),'W1 reserve SOL balance. W2 is monitored separately.'],
     ['Deposits · SOL',scanned?sol(totals.Funding):missing,'Direct transfers to the reserve. The source of funds is not inferred.'],
-    ['$TT claimed · SOL',mint&&claimed!=null?sol(claimed):missing,'Finalized creator payouts attributed to this mint. W1 deposits never count as a second claim.'],
+    ['$TTMM claimed · SOL',mint&&claimed!=null?sol(claimed):missing,'Finalized creator payouts attributed to this mint. W1 deposits never count as a second claim.'],
     ['Buyback cost · SOL',ready?sol(totals.Buyback):missing,'Both wallets’ net SOL and WSOL debits for confirmed purchases. Excludes network fees and can include account rent.'],
     ['Buybacks',ready?buys:missing,'Number of finalized buyback transactions.'],
     ['Avg. buy · SOL',ready&&avg!==null?sol(avg):missing,'Average SOL debit per buyback, rounded to the nearest lamport.'],
-    ['$TT bought',ready?tokens(bought,decimals):missing,'Tokens received in confirmed buybacks.'],
-    ['$TT burned',ready?tokens(burned,decimals):missing,'Tokens destroyed by W1 and W2.'],
+    ['$TTMM bought',ready?tokens(bought,decimals):missing,'Tokens received in confirmed buybacks.'],
+    ['$TTMM burned',ready?tokens(burned,decimals):missing,'Tokens destroyed by W1 and W2.'],
     ['Burns',ready?burns:missing,'Number of finalized W1 and W2 burn transactions.'],
     ['Burn coverage',ready?percent(burned,bought):missing,'Both wallets’ burns divided by confirmed buybacks in token units. Unavailable without buys or if burns exceed buys.']
   ]

@@ -26,6 +26,6 @@ test('Transactions precedes Event log and one market UI persists before and afte
   assert.match(html,/id="chart" role="img"/)
   assert.match(html,/id="copy" disabled/)
   assert.match(html,/id="pair" aria-disabled="true"/)
-  assert.match(html,/\$TT · USD/)
+  assert.match(html,/\$TTMM · USD/)
   assert.doesNotMatch(readFileSync('docs/style.css','utf8'),/candles\.svg/)
 })

@@ -204,7 +204,7 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
   .receipt span:nth-child(2){grid-area:2/1}
   .receipt span:nth-child(3){grid-area:2/2/3/4;text-align:right;padding:0}
   .receipt span:nth-child(2):not(.absent)::after{content:" SOL"}
-  .receipt span:nth-child(3):not(.absent)::after{content:" $TT"}
+  .receipt span:nth-child(3):not(.absent)::after{content:" $TTMM"}
   .receipt .absent{visibility:hidden}
   .receipt b{color:var(--hot)}
 }

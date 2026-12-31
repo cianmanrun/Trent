@@ -53,7 +53,7 @@ class Operator(unittest.TestCase):
             return encode(bytes.fromhex('d6904cec5f8b31b4')+
                 b''.join(len(x).to_bytes(4,'little')+x for x in [b'Toly & Trent',ticker,b'uri'])+bytes(stand.W2))
         instruction=dict(accounts=[str(self.mint),None,str(self.base),None,None,str(stand.W2)],
-                         programId=str(w.PUMP),data=data(b'TT'))
+                         programId=str(w.PUMP),data=data(b'TTMM'))
         actor=dict(pubkey=str(stand.W2),signer=True)
         tx=dict(version=1,slot=42,meta=dict(err=None),transaction=dict(signatures=['proof'],
              message=dict(accountKeys=[actor],instructions=[instruction])))
@@ -68,10 +68,10 @@ class Operator(unittest.TestCase):
         actor['signer']=False
         self.assertIsNone(stand.creation_proof(cfg,41,call))
         actor['signer']=True
-        instruction['data']=data(b'TT2')
+        instruction['data']=data(b'TT')
         with self.assertRaises(w.Halt):
             stand.matches_create(tx,cfg)
-        instruction['data']=data(b'TT')
+        instruction['data']=data(b'TTMM')
         with tempfile.TemporaryDirectory() as root, patch.object(stand,'verify_release') as verify:
             stamp=time.time()
             stand.announce(root,cfg)

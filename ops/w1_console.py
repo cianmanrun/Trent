@@ -121,7 +121,7 @@ def main():
         except engine.Halt as exc:
             return messagebox.showwarning('未启用',str(exc))
         scope=('仅限 '+cfg['mint'] if cfg['mint'] else
-               '仅限本次待机后由 W2 签名创建、代码为 TT 且由本机发布的第一份匹配合约。')
+               '仅限本次待机后由 W2 签名创建、代码为 TTMM 且由本机发布的第一份匹配合约。')
         allowance=('累计上限 '+raw+' SOL。' if raw else '按所列来源的已确认直接入金和授权期内的新增直接入金计算，不设额外累计额度。')
         if not messagebox.askyesno('确认 W1 主网预授权',
             f"W1   {engine.W1}\nW2   {engine.W2}\n{extra}\n{scope}\n{allowance}\n"
@@ -170,7 +170,7 @@ def main():
                 else:
                     status.set('读取失败，稍后自动重试。')
                 live=bool(current and current['mint'])
-                hint.set('核对后输入 $TT 正式合约地址' if live else '待机时无需填写 CA，等待本机发布 W2 签名创建的 TT。')
+                hint.set('核对后输入 $TTMM 正式合约地址' if live else '待机时无需填写 CA，等待本机发布 W2 签名创建的 TTMM。')
                 ca.config(state='normal' if live else 'disabled')
                 enable.config(text='核对并启用 W1' if live else '核对并预授权 W1',state='normal' if current else 'disabled')
             elif entry=='STOPPED':

@@ -49,6 +49,9 @@ def main():
         if not mint or mint['owner'] not in ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']:raise SystemExit('Invalid token account')
         info=mint['data']['parsed']
         if info['type']!='mint' or not info['info']['isInitialized'] or int(info['info']['supply'])<1:raise SystemExit('No active token supply')
+        for ext in info['info'].get('extensions',[]):
+            if ext.get('extension')=='tokenMetadata' and ext['state'].get('symbol')!='TTMM':
+                raise SystemExit('Unexpected ticker. Expected TTMM. No configuration was published.')
         is_pump=bool(curveinfo and curveinfo['owner']==str(pump))
         if not is_pump:raise SystemExit('Missing Pump curve for mint')
         cfg.update(mint=str(key),curve=str(curve),tracking=tracking(key,curveinfo,mint["owner"]),decimals=info['info']['decimals'])

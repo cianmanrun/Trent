@@ -1,6 +1,6 @@
 import {validKey,wallet} from './market.js'
 export const partner='Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL'
-// Before $TT launch. Exclude older, unrelated operator history.
+// Before $TTMM launch. Exclude older, unrelated operator history.
 export const startSlot=488089884
 export const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
 export const swap='pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'

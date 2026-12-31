@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#020402">
 <title>Toly &amp; Trent | MM</title>
-<meta name="description" content="Toly buys. Trent swears. Follow $TT one-minute price moves, oracle alerts and Solana receipts. An independent Solana parody.">
+<meta name="description" content="Toly buys. Trent swears. Follow $TTMM one-minute price moves, oracle alerts and Solana receipts. An independent Solana parody.">
 <link rel="icon" type="image/png" sizes="64x64" href="./tt-mm-64.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./tt-mm-180.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Toly &amp; Trent | MM">
-<meta property="og:description" content="Toly buys. Trent swears. Follow $TT on Solana. An independent parody.">
+<meta property="og:description" content="Toly buys. Trent swears. Follow $TTMM on Solana. An independent parody.">
 <meta property="og:image" content="https://cianmanrun.github.io/Trent/toly-and-trent.png?v=mm1">
 <meta property="og:image:width" content="1254">
 <meta property="og:image:height" content="1254">
@@ -22,8 +22,8 @@
 <meta name="twitter:image:alt" content="Toly and Trent smiling at each other beneath a rainbow and a silver dolphin.">
 <meta name="twitter:site" content="@tolytrentmm69">
 <link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=mm19">
-<script type="module" src="./main.js?v=launch17"></script>
+<link rel="stylesheet" href="./style.css?v=ttmm20">
+<script type="module" src="./main.js?v=ttmm20"></script>
 </head>
 <body>
 <header>
@@ -49,9 +49,9 @@
   </section>
   <section class="market">
     <div class="frame plot">
-      <div class="key"><strong>$TT · USD</strong><span id="index"></span></div>
+      <div class="key"><strong>$TTMM · USD</strong><span id="index"></span></div>
       <div class="legend"><i>F!</i> F-bomb <i class="buy">B</i> Buy <i class="burn">X</i> Burn</div>
-      <canvas id="chart" role="img" aria-label="$TT candlestick layout. No price data yet."></canvas>
+      <canvas id="chart" role="img" aria-label="$TTMM candlestick layout. No price data yet."></canvas>
       <div id="detail">1m / USD / ±5% trigger</div>
     </div>
     <div class="tools">
@@ -80,12 +80,12 @@
         <small id="syncState" role="status">Awaiting CA</small>
       </div>
       <div class="wallet-grid">
-        <span>W1 held<b id="held1">—</b></span><span>W2 held<b id="held2">—</b></span><span>Total held · $TT<b id="heldTotal">—</b></span>
+        <span>W1 held<b id="held1">—</b></span><span>W2 held<b id="held2">—</b></span><span>Total held · $TTMM<b id="heldTotal">—</b></span>
       </div>
       <div class="wallet-grid">
         <span>Fees earned · SOL<b id="earned">—</b></span><span>Claimed · SOL<b id="claimed">—</b></span><span>Unclaimed · SOL<b id="unclaimed">—</b></span>
       </div>
-      <div class="labels"><span>Type</span><span>SOL</span><span>$TT</span><span>UTC</span><span>Proof</span></div>
+      <div class="labels"><span>Type</span><span>SOL</span><span>$TTMM</span><span>UTC</span><span>Proof</span></div>
       <div id="receipts"></div>
     </div>
   </section>
@@ -94,7 +94,7 @@
 <dialog id="about" aria-labelledby="explain">
   <form method="dialog"><button>Close</button></form>
   <h2 id="explain">Toly buys. Trent swears.</h2>
-  <p>One desk watches $TT. The other reacts when a one-minute candle closes at least 5% above or below its open.</p>
+  <p>One desk watches $TTMM. The other reacts when a one-minute candle closes at least 5% above or below its open.</p>
   <h3>The F-Bomb Oracle</h3>
   <p>Trent gets one line per qualifying minute. A wick crossing 5% doesn’t count if the candle closes inside the threshold. The price has to finish at least 5% up or down from the open.</p>
   <p>Trent has 96 lines, half for pumps and half for dumps. His language gets stronger at 8% and goes all out at 10%. A 5% move scores 50 rage. The score tops out at 100. Pick an F! marker or an Event log entry to replay the same line without adding another alert.</p>
@@ -103,9 +103,9 @@
   <h3>Two wallets, one ledger</h3>
   <p>W2 is the creator wallet. Its operator collects fees and can buy and burn directly or send SOL to W1. A transfer into W1 is funding. It never adds to creator earnings a second time.</p>
   <h3>Buy back and burn</h3>
-  <p>The target is to burn 100% of the $TT bought by W1 (reserve) and W2 (operator). A buyback adds to the pending amount. A separate finalized burn permanently reduces supply. No tokens are reserved for resale.</p>
-  <p>Burn coverage compares both wallets’ burns with their buybacks. The wallet selector filters receipts only. Holdings are live account balances. $TT creator rewards are tracked separately by mint, including fees awaiting collection on the curve or pool. Transfers and burns by other holders do not count. Follow the Solscan link on each row to inspect the transaction.</p>
-  <p>The creator?s initial purchase in the launch transaction is excluded from buyback totals. Holdings reflect actual balances. Buyback cost excludes network fees and can include account rent. The claimed figure uses the $TT portion of recognized fee payouts. A dash means data is unavailable or the ratio is undefined. Check Reserve for execution status.</p>
+  <p>The target is to burn 100% of the $TTMM bought by W1 (reserve) and W2 (operator). A buyback adds to the pending amount. A separate finalized burn permanently reduces supply. No tokens are reserved for resale.</p>
+  <p>Burn coverage compares both wallets’ burns with their buybacks. The wallet selector filters receipts only. Holdings are live account balances. $TTMM creator rewards are tracked separately by mint, including fees awaiting collection on the curve or pool. Transfers and burns by other holders do not count. Follow the Solscan link on each row to inspect the transaction.</p>
+  <p>The creator’s initial purchase in the launch transaction is excluded from buyback totals. Holdings reflect actual balances. Buyback cost excludes network fees and can include account rent. The claimed figure uses the $TTMM portion of recognized fee payouts. A dash means data is unavailable or the ratio is undefined. Check Reserve for execution status.</p>
   <h3>Sources</h3>
   <p>GeckoTerminal supplies pool candles. Indexing and network delays can affect the latest minute. Transactions are linked to Solana receipts. The artwork and dialogue are original parody.</p>
   <p>Inspired by <a href="https://x.com/toly/status/2061626317523788241" target="_blank" rel="noopener noreferrer">Toly’s oracle idea</a>. These are fictional reactions. We don’t read Discord or quote either person.</p>
@@ -117,15 +117,15 @@
   <a id="address" target="_blank" rel="noopener noreferrer" href="https://solscan.io/account/56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC">56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC</a>
   <p id="amount">Reading balance…</p>
   <p id="checked"></p>
-  <h3>$TT creator rewards · SOL</h3>
+  <h3>$TTMM creator rewards · SOL</h3>
   <div class="wallet-grid"><span>Earned<b id="earnedDetail">—</b></span><span>Claimed<b id="claimedDetail">—</b></span><span>Unclaimed<b id="unclaimedDetail">—</b></span></div>
-  <small id="rewardState">Waiting for $TT</small>
+  <small id="rewardState">Waiting for $TTMM</small>
   <p>Fees accrue on Pump and PumpSwap. Moving them into a creator vault is not a claim. Earned is claimed plus unclaimed.</p>
   <a id="creator" class="pubkey" hidden></a>
   <a id="claimProof" hidden>Latest claim on Solscan ↗</a>
-  <h3>Tracked wallets · $TT</h3>
+  <h3>Tracked wallets · $TTMM</h3>
   <div id="positions"></div>
-  <p>Balances include the associated token accounts and any additional $TT accounts discovered by the indexer.</p>
+  <p>Balances include the associated token accounts and any additional $TTMM accounts discovered by the indexer.</p>
   <h3>Pending burn · both wallets</h3>
   <p><span id="outstanding">—</span> tokens<br><small id="reserveRead"></small></p>
   <h3>Execution</h3>

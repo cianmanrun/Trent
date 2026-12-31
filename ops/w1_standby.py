@@ -60,7 +60,7 @@ def matches_create(tx,cfg):
             require(pos+length<=len(data),'Bad creation data')
             fields.append(data[pos:pos+length])
             pos+=length
-        require(fields[1]==b'TT' and data[pos:pos+32]==bytes(W2),'TT ticker or creator mismatch')
+        require(fields[1]==b'TTMM' and data[pos:pos+32]==bytes(W2),'TTMM ticker or creator mismatch')
         return True
     return False
 
@@ -88,7 +88,7 @@ def wait_for_mint(folder,initial,stop,send,approved,deadline,call=rpc,release=pu
     require(call('getGenesisHash')==GENESIS,'Wrong network')
     floor=call('getSlot',[FINAL])
     require(release()==initial,'Release changed while arming. Review again.')
-    send('已预授权 · 等待本机发布 W2 签名创建的 TT。')
+    send('已预授权 · 等待本机发布 W2 签名创建的 TTMM。')
     pinned=None
     last=None
     while not stop.is_set() and time.monotonic()<deadline:
@@ -115,7 +115,7 @@ def wait_for_mint(folder,initial,stop,send,approved,deadline,call=rpc,release=pu
                 require(not stop.is_set() and time.monotonic()<deadline,'Stopped')
                 send('已核实 W2 主网建币记录 '+sig)
                 return cfg
-            message='等待 W2 的 TT 建币交易最终确认。尚未动用资金。'
+            message='等待 W2 的 TTMM 建币交易最终确认。尚未动用资金。'
         except OSError:
             message='等待主网或发布服务恢复。尚未动用资金。'
         if last!=message:
