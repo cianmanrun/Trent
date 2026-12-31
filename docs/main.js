@@ -1,10 +1,12 @@
 import {scan,inventory,vaults} from './solana.js?v=3'
 import {readout} from './display.js?v=vfd1'
-import {setupDesk} from './desk.js?v=prod5'
+import {watchBuys} from './reactions.js?v=act10'
+import {setupDesk} from './desk.js?v=act10'
 import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=9'
 import {transactionStats,sol,tokens} from './stats.js?v=8'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
+let bought=watchBuys(now())
 const chart=$('chart'),ctx=chart.getContext('2d')
 const short=s=>s.slice(0,5)+'…'+s.slice(-5)
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:9})
@@ -183,7 +185,6 @@ async function archive(cfg){
   setBook(a)
 }
 function setBook(a){
-  const before=receipts[0]?.signature
   const seen=new Set()
   receipts=a.receipts.filter(r=>{
     if(!r||!validKey(r.signature,64)||seen.has(r.signature)||!['Funding','Buyback','Lock','Claim'].includes(r.kind))return false
@@ -206,8 +207,8 @@ function setBook(a){
   scanned=!a.pending
   renderReceipts();plot()
   if(ledger)renderStats()
-  const b=receipts.find(r=>r.kind==='Buyback')
-  if(b&&receipts[0]===b&&b.signature!==before&&b.t>=liveStart) {
+  // A lock can sort ahead of its buy in the same finalized batch.
+  if(bought(receipts)){
     desk(data,{type:'buy'})
     $('speech').firstElementChild.textContent='Buyer'
     $('speech').lastElementChild.textContent='Buyback finalized. Check the receipt.'
@@ -243,6 +244,7 @@ function install(cfg){
   const changed=cfg.mint!==settings?.mint||cfg.pool!==settings?.pool
   settings=cfg
   if(changed){
+    bought=watchBuys(now())
     data=[];events=[];all=[];receipts=[];pool=null;book=null;supply=null;scanned=false;failed=false;lastCheck=0;liveStart=minute(now())
     select(null);renderRows();renderReceipts()
   }

@@ -1,7 +1,7 @@
 import {Renderer,Scene,Camera,Sun,Sky,Light} from './renderer.js?v=170'
 import {group,box,rod,panel,glow,add} from './mesh.js'
-import {cast} from './cast.js?v=duo6'
-import {portraitMaterial} from './face.js?v=duo6'
+import {cast} from './cast.js?v=act10'
+import {portraitMaterial} from './face.js?v=act10'
 
 const dark='#171830',chrome='#a7b0cb',teal=glow('#69f9dd'),orange=glow('#ff814c')
 function panorama(g,w,h){
@@ -51,8 +51,11 @@ function set(scene){
   box(crt,teal,.539,.314,.449,.042,.034,.023)
   const keys=group(scene,-1.092,2.104,.913)
   box(keys,dark,0,.041,0,1.51,.082,.591)
+  const caps=[]
+  const light=add(scene,new Light('#59ffd4',0,2.6),-1.11,2.78,1.12)
   for(let i=-1;i<=1;i++)for(let j=0;j<11;j++){
-    box(keys,j===10&&i===0?teal:chrome,(j-5)*.13,.105,i*.155,.11,.064,.125)
+    const cap=box(keys,j===10&&i===0?teal:chrome,(j-5)*.13,.105,i*.155,.11,.064,.125)
+    caps.push({cap,base:cap.material,delay:(10-j)*.038+.04*Math.abs(i)})
   }
   // A small radio console at the oracle's station.
   const radio=group(scene,1.265,2.109,1.656)
@@ -64,7 +67,16 @@ function set(scene){
   }
   rod(radio,'#e72719',[.539,.265,0],[.539,.375,0],.127)
   const leds=Array.from({length:12},(_,i)=>box(radio,i<8?teal:orange,-.591+.102*i,.118,.363,.074,.073,.018))
-  const meter=t=>{for(let i=0;i<leds.length;i++)leds[i].visible=i<6+2.8*Math.sin(12*t)+2*Math.cos(8*t)}
+  const meter=(t,age)=>{
+    for(let i=0;i<leds.length;i++)leds[i].visible=i<6+2.8*Math.sin(12*t)+2*Math.cos(8*t)
+    if(age>2.4&&!light.intensity)return
+    light.intensity=age>0&&age<2.4?1.86*Math.sin(Math.PI*Math.sqrt(age/2.4)):0
+    for(const {cap,base,delay} of caps){
+      const p=age-delay
+      cap.material=p>0&&p<1.75?teal:base
+      cap.position.y=.105-(p>0&&p<.24?.032*Math.sin(p/.24*Math.PI):0)
+    }
+  }
   // Task lamp and coffee cup.
   rod(scene,dark,[-3.47,2.1,.28],[-3.47,2.207,.28],.326)
   rod(scene,dark,[-3.47,2.2,.28],[-3.63,3.46,.28],.048)
@@ -118,6 +130,7 @@ export async function createRoom(canvas){
   let stop=paused?start:0,delta=0
   const elapsed=()=> (stop||clock())-start-delta
   let enabled=true,running=false,visible=true,frame=0,prev=-1
+  let purchase=-10
   let tx=0,ty=0,x=0,y=0
   function center(){tx=ty=0}
   canvas.addEventListener('pointermove',e=>{
@@ -130,7 +143,7 @@ export async function createRoom(canvas){
   function render(){
     x+=(tx-x)*.2;y+=(ty-y)*.2
     const t=elapsed()
-    people.pose(t,paused,x,y);meter(t)
+    people.pose(t,paused,x,y);meter(t,paused?10:t-purchase)
     renderer.render(scene,camera)
   }
   function resize(){
@@ -167,6 +180,12 @@ export async function createRoom(canvas){
       schedule()
     },
     show(on){enabled=on;if(on)resize();else center();schedule()},
-    update(data,action){paint(data);people.react(action,elapsed());if(enabled)render()}
+    mouth:()=>people.mouth(camera),
+    update(data,action){
+      paint(data)
+      if(action==='buy'&&!paused)purchase=elapsed()
+      people.react(paused?null:action,elapsed(),data.at(-1))
+      if(enabled)render()
+    }
   }
 }

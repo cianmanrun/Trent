@@ -51,9 +51,18 @@ export function sculpt(parent,hot,mat){
     const weight=cheek+(mandible?hinge*parted*.81:0)
     const eye=eyes[u>cx?1:0]
     const [x,y,rx,ry,bx,by]=eye
-    const brow=bump((u-bx)/41,(v-by)/16)
+    const brow=bump((u-bx)/47,(v-by)/21)
+    const tilt=brow*Math.sign(bx-cx)*(u-bx)/26
+    // Flatten the photographed smile along the dental arch. Both lip
+    // borders and the inside of the mouth use exactly the same field.
+    const rxLip=(u-(hot?991:501))/(hot?65:63)
+    const radius=Math.abs(rxLip)
+    const line=(hot?538:528)-radius*radius*(hot?24:16)
+    const lip=bump(0,(v-line)/50)*smooth((1.72-radius)/.73)
+    const corner=lip*smooth((radius-.18)/.9)
+    const press=lip*(v-line)*bump((v-line)/29,radius*.94)
     const dx=(u-x)/rx,dy=(v-y)/ry
-    return {u,v,px,py,pz,weight,brow,eye,dx,dy,
+    return {u,v,px,py,pz,weight,brow,tilt,corner,press,rxLip,eye,dx,dy,
       socket:Math.abs(dx)<1.45&&Math.abs(dy)<1.96,
       smile:bump((Math.abs(u-cx)-63)/19,(v-centerY+11)/24)}
   }
@@ -99,15 +108,18 @@ export function sculpt(parent,hot,mat){
     const edge=surface(parent,new Basic({side:2,color:'#54252b'}),18,pts)
     return {skin,edge,x,y,rx,ry,i}
   })
-  return function pose(open,closed,gaze,expression,clock){
+  return function pose(open,closed,gaze,expression,clock,focus=0,anger=0){
     const angle=(hot?.173:.216)*open, sn=Math.sin(angle),cs=Math.cos(angle)
     const raise=expression*.049+.014*Math.sin(clock*3.2)
+    const frown=(hot?25:21)*focus+anger*10
     for(const {attr,verts} of parts){
       for(let i=0;i<verts.length;i++){
         const q=verts[i],w=q.weight
         const y=q.py+.106,z=q.pz-.165
         const height=q.py+w*((cs-1)*y-sn*z)+raise*q.brow-.027*open*q.smile
-        attr.position.setXYZ(i,q.px*(1-open*.059*q.smile),height,q.pz+w*(sn*y+(cs-1)*z))
+          +U*(anger*19*q.tilt-q.corner*frown+q.press*.87*focus)
+        const pinch=U*(q.corner*q.rxLip*6*focus+q.brow*Math.sign(q.px)*anger*6)
+        attr.position.setXYZ(i,q.px*(1-open*.059*q.smile)-pinch,height,q.pz+w*(sn*y+(cs-1)*z))
         if(attr.uv&&q.socket){
           const weight=bump(q.dx*1.32,q.dy*.725)
           attr.uv.setXY(i,(q.u-4.6*weight*gaze)/1448,1-q.v/1086)
