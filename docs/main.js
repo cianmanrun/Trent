@@ -102,17 +102,19 @@ function select(item,trigger=true){
 }
 function render(){
   const last=data.at(-1)
-  $('standby').hidden=!!last
-  $('chart').hidden=!last
-  document.querySelector('.plot .key').hidden=!last
-  document.querySelector('.plot .legend').hidden=!last
-  $('detail').hidden=!last
-  $('pair').hidden=!pool
-  if(pool)link($('pair'),'https://www.geckoterminal.com/solana/pools/'+pool)
+  chart.setAttribute('aria-label',last?'$TT one-minute candles in USD. Select an event to inspect its candle.':'$TT candlestick layout. No price data yet.')
+  const pair=$('pair')
+  if(pool){
+    link(pair,'https://www.geckoterminal.com/solana/pools/'+pool)
+    pair.removeAttribute('aria-disabled')
+  }else{
+    pair.removeAttribute('href')
+    pair.setAttribute('aria-disabled','true')
+  }
   readout($('index'),last?usd(last.c):'—')
   $('index').classList.toggle('long',!!last&&usd(last.c).length>8)
   $('health').textContent=!navigator.onLine?'Offline · reconnecting':
-    !settings&&unavailable?'Feed unavailable':!settings?.mint?'$TT':
+    !settings&&unavailable?'Feed unavailable':!settings?.mint?'CA · TBA':
     !last?(failed?'$TT · Market data unavailable':'$TT · Awaiting first close'):
     (stale()?'Last candle · ':source+' · ')+stamp(last.t)+' UTC'
   renderStats()
@@ -224,22 +226,35 @@ function install(cfg){
   }
   if(cfg.mint){
     const ca=$('ca')
-    ca.querySelector('b').textContent=short(cfg.mint);ca.title=cfg.mint
+    ca.querySelector('b').textContent=short(cfg.mint)
+    ca.dataset.compact=cfg.mint.slice(0,3)+'…'+cfg.mint.slice(-3)
+    ca.title=cfg.mint
+    ca.setAttribute('aria-label','Open $TT on Pump, '+cfg.mint)
     link(ca,'https://pump.fun/coin/'+cfg.mint)
-    $('copy').hidden=false
+    $('copy').disabled=false
   }else{
-    $('ca').querySelector('b').textContent='TBA';$('ca').removeAttribute('href');$('ca').title='';$('copy').hidden=true
+    $('ca').removeAttribute('aria-label')
+    delete $('ca').dataset.compact
+    $('ca').querySelector('b').textContent='TBA';$('ca').removeAttribute('href');$('ca').title='';$('copy').disabled=true
   }
   if(cfg.x){
     link($('social'),'https://x.com/'+cfg.x)
     $('social').querySelector('b').textContent='@'+cfg.x
-  }else{$('social').removeAttribute('href');$('social').querySelector('b').textContent='TBA'}
+    $('social').setAttribute('aria-label','X @'+cfg.x)
+  }else{$('social').removeAttribute('aria-label');$('social').removeAttribute('href');$('social').querySelector('b').textContent='TBA'}
   render();update(cfg,true);if(cfg.mint)readReserve()
 }
 
+// Static Y positions in the empty plot. These are drawing coordinates only:
+// never produce a price, timestamp, event, trade marker, or interactive target.
+const outlineY=[
+  69,65,70,63,61,46,49,42,44,38,36,41,52,47,51,42,39,25,20,28,23,
+  30,33,49,53,45,50,57,54,62,74,70,81,86,79,83,72,62,64,60,48,
+  53,40,37,44,49,45,48,60,56,57,52,46,49,31,34,27,39,42,51,47
+]
 function plot(){
   const width=chart.clientWidth,height=chart.clientHeight
-  if(!width||!height||!data.length)return
+  if(!width||!height)return
   const scale=Math.min(window.devicePixelRatio||1,2)
   if(chart.width!==Math.round(width*scale)||chart.height!==Math.round(height*scale)){
     chart.width=Math.round(width*scale);chart.height=Math.round(height*scale)
@@ -247,47 +262,65 @@ function plot(){
   ctx.setTransform(scale,0,0,scale,0,0)
   ctx.clearRect(0,0,width,height)
   const top=height<300?61:68, bottom=height-45, right=width-(width<520?55:72)
-  const spacing=(right-12)/Math.max(16,data.length)
-  let low=Math.min(...data.map(b=>b.l)),high=Math.max(...data.map(b=>b.h))
+  const live=data.length>0
+  const count=live?data.length:outlineY.length-1
+  const spacing=(right-12)/Math.max(16,count)
+  let low=live?Math.min(...data.map(b=>b.l)):0,high=live?Math.max(...data.map(b=>b.h)):1
   if(low===high){low*=.995;high*=1.005}
   const y=v=>Math.round(bottom-(v-low)/(high-low||1)*(bottom-top))
-  const cursor=focus??current
+  const cursor=live?(focus??current):null
   $('detail').textContent=cursor?stamp(cursor.t)+'   O '+usd(cursor.o)+'   C '+usd(cursor.c)+'   '+signed(cursor.move):'1m  /  USD  /  ±5% trigger'
   const line=(x1,y1,x2,y2,color)=>{
     ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()
   }
   ctx.font=width<520?'bold 12px Doto,monospace':'bold 13px Doto,monospace';ctx.textAlign='center';ctx.textBaseline='middle'
-  const last=data.at(-1),py=y(last.c),labelX=right+(width-right)/2
+  const outline=v=>Math.round(top+v*(bottom-top)/100)
+  const last=data.at(-1),py=live?y(last.c):outline(outlineY.at(-1)),labelX=right+(width-right)/2
   ctx.setLineDash([1,6])
   for(let i=0;i<=4;i++){
     const v=low+(high-low)*i/4,ty=y(v)
     line(10,ty+.5,right,ty+.5,'#1b5452')
     ctx.fillStyle='#26f0f1'
-    if(Math.abs(ty-py)>18)ctx.fillText(usd(v),labelX,ty,width-right-8)
+    if(Math.abs(ty-py)>18)ctx.fillText(live?usd(v):'—',labelX,ty,width-right-8)
   }
   ctx.setLineDash([4,4]);line(10,py+.5,right,py+.5,'#926522');ctx.setLineDash([])
   ctx.fillStyle='#fca311';ctx.fillRect(right,py-10,width-right-6,20)
-  ctx.fillStyle='#060400';ctx.font='bold 12px monospace';ctx.fillText(usd(last.c),labelX-3,py,width-right-10)
+  ctx.fillStyle='#060400';ctx.font='bold 12px monospace';ctx.fillText(live?usd(last.c):'—',labelX-3,py,width-right-10)
   ctx.font=width<520?'bold 12px Doto,monospace':'bold 13px Doto,monospace'
   const bar=Math.max(2,Math.floor(spacing*.6))
-  data.forEach((b,i)=>{
-    delete b.buyY
-    const x=b.x=Math.round(12+(Math.max(0,16-data.length)+i+.5)*spacing)
-    if(i% (width<490?15:10)===3){
-      ctx.fillStyle='#d99526';ctx.fillText(stamp(b.t),x,height-16)
-    }
-    if(cursor===b) {
-      ctx.fillStyle='#26f0f123';ctx.fillRect(x-spacing*.5,top-24,spacing,height-top-3)
-    }
-    line(x+.5,y(b.h),x+.5,y(b.l),'#ffc971')
-    const yy=Math.min(y(b.c),y(b.o)),bh=Math.max(1,Math.abs(y(b.c)-y(b.o)))
+  function drawCandle(x,open,close,wickTop,wickBottom,rising){
+    line(x+.5,wickTop,x+.5,wickBottom,'#ffc971')
+    const yy=Math.min(close,open),bh=Math.max(1,Math.abs(close-open))
     ctx.shadowColor='#fca31199';ctx.shadowBlur=4
     ctx.fillStyle='#fca311';ctx.fillRect(x-Math.floor(bar/2),yy,bar,bh)
     ctx.shadowBlur=0
-    if(b.c>=b.o&&bar>2&&bh>2){
+    if(rising&&bar>2&&bh>2){
       ctx.fillStyle='#201401';ctx.fillRect(x-Math.floor(bar/2)+1,yy+1,bar-2,bh-2)
     }
-  })
+  }
+  for(let i=0;i<count;i++){
+    const x=Math.round(12+(Math.max(0,16-count)+i+.5)*spacing)
+    const b=data[i]
+    if(i%(width<490?15:10)===3){
+      ctx.fillStyle='#d99526';ctx.fillText(live?stamp(b.t):'—:—',x,height-16)
+    }
+    if(!live){
+      const open=outline(outlineY[i]),close=outline(outlineY[i+1])
+      const wickTop=outline(Math.min(outlineY[i],outlineY[i+1])-2-(7*i)%11)
+      const wickBottom=outline(Math.max(outlineY[i],outlineY[i+1])+2+(5*i)%9)
+      ctx.globalAlpha=.72
+      drawCandle(x,open,close,wickTop,wickBottom,close<open)
+      ctx.globalAlpha=1
+      continue
+    }
+    b.x=x
+    delete b.buyY
+    if(cursor===b) {
+      ctx.fillStyle='#26f0f123';ctx.fillRect(x-spacing*.5,top-24,spacing,height-top-3)
+    }
+    drawCandle(x,y(b.o),y(b.c),y(b.h),y(b.l),b.c>=b.o)
+  }
+  if(!live)return
   for(const r of receipts){
     if(r.kind!=='Buyback')continue
     const b=data.find(c=>c.t===minute(r.t))
