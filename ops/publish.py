@@ -69,5 +69,12 @@ def main():
         notify(cfg['revision'],json.loads(result)['commit']['sha'])
     except Exception as exc:
         raise SystemExit('GitHub write succeeded, notification failed ('+type(exc).__name__+'). Retry python ops/notify_launch.py, not publication.')
+    if args.mint and os.name=='nt':
+        from pathlib import Path
+        folder=Path(os.environ['LOCALAPPDATA'])/'Trent-Reserve'
+        if folder.is_dir():
+            from w1_standby import announce
+            announce(folder,cfg)
+            print('Local release notice delivered. Only a pre-approved console can act.')
     # The push already triggers observer.yml. A dispatch is redundant and can cancel a running scan.
 if __name__=='__main__':main()

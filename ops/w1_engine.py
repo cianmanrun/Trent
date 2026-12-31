@@ -368,7 +368,7 @@ class Session:
         self.active=active
         self.call=call
         require(journal.mint==cfg['mint'] and cfg['wallet']==str(W1),'Unexpected release')
-        require(type(cap)==int and MIN<=cap<=2**53-1,'Invalid approved cumulative ceiling')
+        require(cap is None or (type(cap)==int and MIN<=cap<=2**53-1),'Invalid approved cumulative ceiling')
         self.expires=time.monotonic()+86400
         require(cfg['tracking']['creator']==str(W2),'Creator mismatch. Expected W2.')
         self.deposit_cursor=None
@@ -388,11 +388,19 @@ class Session:
         decimals=self.cfg['decimals']
         balance,held,wrapped=funds(mint,program,self.call)
         require(held==pending,'W1 contains unmatched tokens. Review before trading.')
-        value=marked_value(mint,pending,self.call) if pending and self.cap-used>=MIN else 0
-        if balance>=CUSHION+EXTRA+MIN and value<BATCH and self.cap-used>=MIN:
+        open_budget=self.cap is None or self.cap-used>=MIN
+        value=marked_value(mint,pending,self.call) if pending and open_budget else 0
+        if balance>=CUSHION+EXTRA+MIN and value<BATCH and open_budget:
             self.deposits,self.deposit_cursor=deposits(self.deposits,self.deposit_cursor,self.call)
-        available=min(balance,max(0,self.deposits-used)+CUSHION+EXTRA)
-        kind,limit=choose(available,pending,used,last,self.cap,int(time.time()),value)
+        # An unrelated transfer can never enlarge the W2 allowance. Reserve headroom
+        # once against the smaller of verified unspent funding and actual balance.
+        available=min(balance,max(0,self.deposits-used))
+        # A deposit-funded session waits for the next transfer, even after the
+        # current allowance is depleted. Never interpret a missing cap as infinity.
+        cap=self.cap if self.cap is not None else used+max(MIN,available)
+        kind,limit=choose(available,pending,used,last,cap,int(time.time()),value)
+        if pending and value>=BATCH and balance>=FEE:
+            kind,limit='burn',0
         if kind=='burn' and balance<FEE:
             return 'need burn fee'
         units=pending if kind=='burn' else 0

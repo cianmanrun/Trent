@@ -35,6 +35,74 @@ class Operator(unittest.TestCase):
               meta(w.SYS),meta(w.SYS),meta(w.PUMP)]+[meta(w.SYS)]*4
         return dict(programId=str(w.PUMP),data='66063d1201daebea'+w.struct.pack('<QQ',123,w.MIN).hex()+'0100',keys=keys)
 
+    def test_conditional_standby(self):
+        import threading
+        import time
+        import w1_standby as stand
+        # Module-level W1 is intentionally the actual public key in standby.
+        cfg=dict(self.cfg,curve=str(self.base),wallet=str(stand.W1),revision=10)
+        initial=dict(cfg,mint=None,revision=9)
+        def encode(b):
+            n=int.from_bytes(b,'big')
+            result=''
+            while n:
+                n,j=divmod(n,58)
+                result=stand.ALPHABET[j]+result
+            return result
+        def data(ticker):
+            return encode(bytes.fromhex('d6904cec5f8b31b4')+
+                b''.join(len(x).to_bytes(4,'little')+x for x in [b'Toly & Trent',ticker,b'uri'])+bytes(stand.W2))
+        instruction=dict(accounts=[str(self.mint),None,str(self.base),None,None,str(stand.W2)],
+                         programId=str(w.PUMP),data=data(b'TT'))
+        actor=dict(pubkey=str(stand.W2),signer=True)
+        tx=dict(slot=42,meta=dict(err=None),transaction=dict(signatures=['proof'],
+             message=dict(accountKeys=[actor],instructions=[instruction])))
+        def call(method,params=None):
+            return {'getSignaturesForAddress':[dict(signature='proof',slot=42,err=None,confirmationStatus='finalized')],
+                    'getTransaction':tx,'getGenesisHash':w.GENESIS,'getSlot':41}[method]
+        self.assertEqual(stand.creation_proof(cfg,41,call),'proof')
+        self.assertIsNone(stand.creation_proof(cfg,42,call))
+        actor['signer']=False
+        self.assertIsNone(stand.creation_proof(cfg,41,call))
+        actor['signer']=True
+        instruction['data']=data(b'TT2')
+        with self.assertRaises(w.Halt):
+            stand.matches_create(tx,cfg)
+        instruction['data']=data(b'TT')
+        with tempfile.TemporaryDirectory() as root, patch.object(stand,'verify_release') as verify:
+            stamp=time.time()
+            stand.announce(root,cfg)
+            stop=threading.Event()
+            def run(releases):
+                return stand.wait_for_mint(root,initial,stop,lambda s:None,stamp,time.monotonic()+3,call,iter(releases).__next__)
+            self.assertEqual(run([initial,cfg]),cfg)
+            verify.assert_called_once_with(cfg,call)
+            with self.assertRaises(w.Halt):
+                run([initial,dict(cfg,mint=str(w.W2))])
+            stop.set()
+            with self.assertRaises(w.Halt):
+                run([initial,cfg])
+            self.assertEqual(verify.call_count,1)
+
+    def test_automatic_funding_budget_tracks_w2_only(self):
+        session=w.Session(self.cfg,self.j,None,None,lambda:True,lambda *a:self.fail())
+        with patch.object(w,'funds',return_value=(900_000_000,0,False)), \
+             patch.object(w,'deposits',side_effect=[(0,None),(100_000_000,'a'),(100_000_000,'a'),(150_000_000,'b')]), \
+             patch.object(w,'verify_release',return_value=(self.mint,w.TOKEN22,6)), \
+             patch.object(w,'quote',side_effect=OSError) as quote:
+            self.assertEqual(session.tick(),'awaiting funding')
+            with self.assertRaises(OSError):session.tick()
+            quote.assert_called_with(self.mint,84_000_000)
+            self.j.stage('old','buy',100,84_000_000,1)
+            self.j.finish('old',5)
+            self.j.stage('burn','burn',100,0,1)
+            self.j.finish('burn',6)
+            with patch.object(w.time,'time',return_value=9999999999):
+                self.assertEqual(session.tick(),'awaiting funding')
+                with self.assertRaises(OSError):session.tick()
+                quote.assert_called_with(self.mint,50_000_000)
+            self.assertEqual(quote.call_count,2)
+
     def test_budget_and_batch(self):
         self.assertEqual(w.choose(1_000_000_000,0,0,0,2_000_000_000,4),('buy',w.MAX))
         self.assertEqual(w.choose(w.CUSHION+w.EXTRA+w.MIN-1,0,0,0,w.MAX,4)[1],0)

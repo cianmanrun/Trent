@@ -223,3 +223,9 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
 .legend .burn{background:var(--amber);margin-left:.4em}
 @media(max-width:520px){.legend{gap:.24em;font-size:.72em}.legend .burn,.legend .buy{margin-left:.2em}.key{gap:.16em}.key #index{font-size:.95em}}
 @media(max-width:365px){.legend{font-size:.63em}.key #index{font-size:.79em}}
+@media(min-width:571px) and (max-width:920px){
+  header:has(#ca[href]) #social[href] b{display:none}
+}
+@media(min-width:571px) and (max-width:620px){
+  header:has(#ca[href]) nav{font-size:.89em;gap:.42em}
+}
