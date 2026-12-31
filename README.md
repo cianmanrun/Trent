@@ -21,3 +21,7 @@ GitHub Pages serves only `docs/` on main. The previous imported site outside tha
 The supplied illustration in `docs/duo.webp` also provides the facial textures. The face meshes and their moving jaws, brows and eyelids are implemented in `docs/face.js` with topology from `docs/heads.js`. To rebuild the topology, install NumPy and SciPy in a Python environment and run `python rig_faces.py` from the repository root. The generated module is checked in so browsers need no Python runtime.
 
 Before launch, wire a verified data source to the correct mint and replace the sandbox with confirmed candle and transaction records. Setting the header fields alone does not activate a market maker.
+
+## Display
+
+The price chart and counters use a dark fluorescent display theme. `docs/display.js` renders the price and statistics as seven-segment figures with equivalent text for screen readers. The theme uses locally served Doto and IBM Plex Sans Condensed fonts. Both licenses are included in `docs/fonts/`. The mesh overlay is kept off the portrait and 3D canvas.
