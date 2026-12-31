@@ -386,17 +386,15 @@ $('copy').onclick=async()=>{
   catch{window.prompt('Contract address',settings.mint)}
   setTimeout(()=>{$('copy').textContent='Copy CA'},1600)
 }
-async function refresh(){
-  $('refresh').disabled=true
-  try{await sync(true);await Promise.all([update(settings,true),readReserve()])}
-  finally{$('refresh').disabled=false}
+async function reconnect(){
+  await sync(true)
+  await Promise.allSettled([update(settings,true),readReserve()])
 }
-$('refresh').onclick=refresh
 readout($('five'),5)
 renderRows();renderReceipts();tab(false);render();sync(true)
 setInterval(()=>{if(!document.hidden&&navigator.onLine){sync();update(settings)}},15000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync(true);update(settings,true)}})
-window.addEventListener('online',refresh)
+window.addEventListener('online',reconnect)
 window.addEventListener('offline',render)
 new ResizeObserver(plot).observe(chart)
 document.fonts.ready.then(plot)

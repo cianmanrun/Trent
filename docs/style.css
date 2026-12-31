@@ -151,7 +151,6 @@ background:radial-gradient(#26f0f11f .65px,transparent .8px) center/12px 12px}
 #reserve{border-color:var(--amber);background:var(--amber);color:var(--bg);font-weight:700}
 #reserve:hover{background:var(--hot)}
 #pair{color:var(--cyan);text-decoration:none;padding:.5em .3em;white-space:nowrap}
-#refresh:disabled{opacity:.55;cursor:wait}
 #address{display:block;margin-top:.65em;overflow-wrap:anywhere;font:700 1.07em/1.6 var(--dot)}
 #amount{font-size:1.6em;color:var(--amber)}
 #receipts{max-height:20em;overflow-y:auto;scrollbar-color:var(--edge) var(--bg)}
