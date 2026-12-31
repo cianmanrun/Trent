@@ -24,8 +24,8 @@ function actor(scene,x,hot,material){
     const hit=age>=0&&age<2.5&&!still
     const beat=hit?smooth(age/.26)*smooth((2.25-age)/.76):0
     const up=action==='up'?beat:0,down=action==='down'?beat:0,buy=action==='buy'?beat:0
-    // A continuous call, glance, hand-off and typing cycle. Only explicit
-    // sandbox inputs create events. The two actors keep independent rhythms.
+    // A continuous call, glance, hand-off and typing cycle. The desk responds to
+    // chart events independently of both actors’ idle rhythms.
     const cycle=(t+.14*sin(.85*t)+.3)%6.6
     const call=hot&&!still?max(beat,smooth((cycle-.86)/.74)*smooth((3.91-cycle)/.62)):0
     const glance=still?0:smooth((cycle-3.5)/.67)*smooth((5.74-cycle)/.62)

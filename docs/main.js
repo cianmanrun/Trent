@@ -1,6 +1,6 @@
 import {scan,inventory,vaults} from './solana.js?v=3'
 import {readout} from './display.js?v=vfd1'
-import {setupDesk} from './desk.js?v=prod2'
+import {setupDesk} from './desk.js?v=prod5'
 import {json,config,runtime,wallet,validKey,metrics,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
@@ -20,10 +20,6 @@ function node(name,text,cls){
 function link(el,url){
   el.href=url;el.target='_blank';el.rel='noopener noreferrer'
   return el
-}
-function status(title,reason){
-  $('status').textContent=title
-  $('reason').textContent=reason
 }
 const stale=()=>!data.length||now()-data.at(-1).t>210||failed
 function balances(){
@@ -59,7 +55,7 @@ function tab(chain){
   $('ledger').hidden=!chain;$('log').hidden=chain
   $('basis').textContent=chain?'Solana · Mainnet':'1m candles'
   $('statsTitle').textContent=chain?'Buyback desk':'F-Bomb Oracle'
-  $('note').textContent=chain?'Finalized · UTC':'Select a row to replay'
+  updateNote()
   renderStats()
   if(chain){balance();readReserve()}
 }
@@ -77,7 +73,11 @@ function renderReceipts(){
     node('p','Deposits, fee claims, buybacks and 100-year locks appear here after finalization. Open Reserve to check the wallet.'))
   $('receipts').replaceChildren(...lines)
 }
+function updateNote(){
+  $('note').textContent=ledger?'Finalized · UTC':events.length?'Select a row to replay':'UTC'
+}
 function renderRows(){
+  updateNote()
   const list=$('rows')
   const entries=events.slice().reverse().map(e=>{
     const row=node('button',undefined,'row');row.dataset.t=e.t;row.title=fullTime(e.t)
@@ -104,18 +104,17 @@ function render(){
   const last=data.at(-1)
   $('standby').hidden=!!last
   $('chart').hidden=!last
+  document.querySelector('.plot .key').hidden=!last
+  document.querySelector('.plot .legend').hidden=!last
   $('detail').hidden=!last
   $('pair').hidden=!pool
   if(pool)link($('pair'),'https://www.geckoterminal.com/solana/pools/'+pool)
   readout($('index'),last?usd(last.c):'—')
   $('index').classList.toggle('long',!!last&&usd(last.c).length>8)
-  $('health').textContent=!navigator.onLine?'Offline · reconnecting':!settings?'Reading configuration':!settings.mint?'Awaiting launch':!last?'Awaiting price feed':(stale()?'Last candle · ':source+' · ')+stamp(last.t)+' UTC'
-  if(!last){
-    if(!navigator.onLine)status('Offline','Reconnecting automatically.')
-    else if(!settings)status(unavailable?'Feed unavailable':'Checking market','The oracle watches one-minute price moves.')
-    else if(!settings.mint)status('Waiting for launch','One minute. Five percent in either direction. Trent reacts.')
-    else status(failed?'Waiting for market data':'Waiting for a close', 'The first completed candle will appear automatically.')
-  }
+  $('health').textContent=!navigator.onLine?'Offline · reconnecting':
+    !settings&&unavailable?'Feed unavailable':!settings?.mint?'$TT':
+    !last?(failed?'$TT · Market data unavailable':'$TT · Awaiting first close'):
+    (stale()?'Last candle · ':source+' · ')+stamp(last.t)+' UTC'
   renderStats()
   plot()
 }
@@ -272,6 +271,7 @@ function plot(){
   ctx.font=width<520?'bold 12px Doto,monospace':'bold 13px Doto,monospace'
   const bar=Math.max(2,Math.floor(spacing*.6))
   data.forEach((b,i)=>{
+    delete b.buyY
     const x=b.x=Math.round(12+(Math.max(0,16-data.length)+i+.5)*spacing)
     if(i% (width<490?15:10)===3){
       ctx.fillStyle='#d99526';ctx.fillText(stamp(b.t),x,height-16)
@@ -345,14 +345,22 @@ chart.onclick=e=>{
 }
 let reading=false,lastDirect=0
 let apiBusy=false,pausedUntil=0
+const backoffKey='tt-github-retry-at'
 async function directRead(){
+  try{
+    const until=Number(localStorage.getItem(backoffKey))
+    if(until>now()&&until<=now()+3600)pausedUntil=until
+  }catch{}
   if(apiBusy||now()<pausedUntil)return
   apiBusy=true
   try{
     const url='https://api.github.com/repos/cianmanrun/Trent/contents/config.json?ref=oracle&t='+Math.floor(Date.now()/2000)
     const r=await fetch(url,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store',signal:AbortSignal.timeout(6000)})
-    if([403,429].includes(r.status)||Number(r.headers.get('x-ratelimit-remaining')??60)<10)
-      pausedUntil=Number(r.headers.get('x-ratelimit-reset'))||now()+3600
+    if([403,429].includes(r.status)||Number(r.headers.get('x-ratelimit-remaining')??60)<10){
+      const reset=Number(r.headers.get('x-ratelimit-reset'))
+      pausedUntil=reset>now()?Math.min(reset,now()+3600):now()+90
+      try{localStorage.setItem(backoffKey,String(pausedUntil))}catch{}
+    }
     if(!r.ok)throw Error('Configuration read unavailable')
     install(config(await r.json()))
   }finally{apiBusy=false}
@@ -390,7 +398,6 @@ async function reconnect(){
   await sync(true)
   await Promise.allSettled([update(settings,true),readReserve()])
 }
-readout($('five'),5)
 renderRows();renderReceipts();tab(false);render();sync(true)
 setInterval(()=>{if(!document.hidden&&navigator.onLine){sync();update(settings)}},15000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync(true);update(settings,true)}})
