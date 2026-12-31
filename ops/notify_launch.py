@@ -22,7 +22,7 @@ def notify(revision, commit):
     where t.revision<excluded.revision or
     (t.revision=excluded.revision and t.git_commit=excluded.git_commit)
     returning revision;"""
-    cmd = cli()+['db','query','--remote='+REF,'--yes','--output','json',sql]
+    cmd = cli()+['db','query','--remote='+REF,'--yes','--output','json',' '.join(sql.split())]
     r = subprocess.run(cmd, cwd=Path(__file__).resolve().parent.parent,
                        check=True, capture_output=True, timeout=18)
     if json.loads(r.stdout)['rows'] != [{'revision':revision}]:
