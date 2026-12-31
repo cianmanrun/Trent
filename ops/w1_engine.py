@@ -27,7 +27,7 @@ SYS = Pubkey.default()
 ATA = P('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL')
 GENESIS = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
 RPC = 'https://solana-rpc.publicnode.com'
-MIN, MAX, GAP = 5_000_000, 500_000_000, 2
+MIN, MAX, GAP = 5_000_000, 200_000_000, 2
 CUSHION, EXTRA, FEE = 10_000_000, 6_000_000, 10_000
 FINAL = {'commitment':'finalized'}
 
@@ -286,6 +286,26 @@ def budget(balance,remaining,ceiling):
     return n if n>=MIN else 0
 
 
+class StalePreview(Exception):
+    """No signature was requested and no journal entry exists."""
+
+
+def check_simulation(err,ixs,buy):
+    if err is None:
+        return
+    if err=='BlockhashNotFound':
+        raise StalePreview('BlockhashNotFound')
+    detail=err.get('InstructionError') if isinstance(err,dict) else None
+    if buy and isinstance(detail,list) and len(detail)==2:
+        i,reason=detail
+        if type(i)==int and 0<=i<len(ixs) and isinstance(reason,dict):
+            pid=ixs[i].program_id
+            allowed={PUMP:(6002,6042),SWAP:(6004,6040)}
+            if reason.get('Custom') in allowed.get(pid,()):
+                raise StalePreview('Slippage '+str(reason['Custom']))
+    raise Halt('Simulation failed. No transaction sent. '+str(err)[:160])
+
+
 def preflight(ixs,mint,program,units,limit,call=rpc,held=0,claim=False):
     validity = call('getLatestBlockhash',[FINAL])['value']
     msg = MessageV0.try_compile(W1,ixs,[],Hash.from_string(validity['blockhash']))
@@ -305,7 +325,7 @@ def preflight(ixs,mint,program,units,limit,call=rpc,held=0,claim=False):
         require(account_units(out,mint,program)==held,'Unexpected claim inventory change')
         if after['lamports']-user['lamports']<MIN:return None
         return msg,validity['lastValidBlockHeight']
-    require(dry['err'] is None,'Simulation failed. No transaction sent.')
+    check_simulation(dry['err'],ixs,limit>0)
     after,out=dry['accounts']
     debit=user['lamports']-after['lamports']
     require(0<debit<=limit+(EXTRA if limit else FEE) and after['lamports']>=(CUSHION if limit else 0),'Unexpected SOL debit')

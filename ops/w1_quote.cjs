@@ -4,7 +4,7 @@ const user=new PublicKey('2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r')
 async function main(){
   const mint=new PublicKey(process.argv[2])
   const limit=BigInt(process.argv[3])
-  if(limit<5000000n||limit>500000000n)throw Error('Invalid budget')
+  if(limit<5000000n||limit>200000000n)throw Error('Invalid budget')
   const {ixs}=await buy(mint,user,limit)
   process.stdout.write(JSON.stringify(ixs.map(ix=>({
     programId:String(ix.programId),data:ix.data.toString('hex'),

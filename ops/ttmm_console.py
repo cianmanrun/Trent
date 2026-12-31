@@ -49,9 +49,16 @@ def owner_session(cfg,ceiling,stop,send,approved,deadline):
         session.expires=deadline
         send('W1 已启用 · '+cfg['mint'])
         previous=''
+        retry_delay=4
         while not stop.is_set():
             try:
                 text=session.tick()
+                retry_delay=4
+            except engine.StalePreview as exc:
+                send(f'模拟报价失效（{exc}），未签名，{retry_delay} 秒后重新核验。')
+                stop.wait(retry_delay)
+                retry_delay=min(60,retry_delay*2)
+                continue
             except (OSError,TimeoutError):
                 text='RPC 无响应。下一轮先核对未确认签名。'
             if text!=previous:
@@ -67,7 +74,7 @@ def owner_session(cfg,ceiling,stop,send,approved,deadline):
 
 def main():
     page=tk.Tk()
-    page.title('TTMM · 储备钱包 执行控制台')
+    page.title('TTMM · 储备钱包 执行控制台 · 单笔上限 0.2 SOL')
     page.geometry('780x680')
     extra='仅领取当前 TTMM 的 Pump 分成，100% 归储备钱包。'
     frame=ttk.Frame(page,padding=20)
@@ -81,7 +88,7 @@ def main():
     ttk.Label(frame,text='W1   '+str(engine.W1),font=('Consolas',11)).pack(anchor='w',pady=8)
     ttk.Label(frame,textvariable=status).pack(anchor='w')
     ttk.Label(frame,text='本机主动触发 Pump 分发，仅使用最终到账的该代币奖励回购。普通转账只补充费用。\n'
-        '每次回购 0.005 至 0.5 SOL，最多 1% 报价余量。至少留 0.01 SOL，另预估 0.006 SOL 开销。\n'
+        '每次回购 0.005 至 0.2 SOL，最多 1% 报价余量。至少留 0.01 SOL，另预估 0.006 SOL 开销。\n'
         '每笔回购确认后提交对应数量的永久销毁。停止或过期后可能保留待销毁余额。',wraplength=680).pack(anchor='w',pady=10)
     ttk.Label(frame,text='发行人   '+str(engine.W2),font=('Consolas',11)).pack(anchor='w')
     ttk.Label(frame,text=extra,font=('Microsoft YaHei UI',10)).pack(anchor='w',pady=3)
@@ -90,7 +97,7 @@ def main():
     ca=ttk.Entry(frame,width=68)
     ca.pack(anchor='w',pady=4)
     ca.config(state='disabled')
-    ttk.Label(frame,text='默认按已确认的奖励净入账计算。可选填更低的累计回购上限（SOL，含历史回购额度）').pack(anchor='w')
+    ttk.Label(frame,text='单笔最多 0.2 SOL，可连续多笔。下方为含历史额度的累计上限（SOL），留空表示不另设累计上限。').pack(anchor='w')
     budget=ttk.Entry(frame,width=24)
     budget.pack(anchor='w',pady=4)
     buttons=ttk.Frame(frame)
@@ -126,7 +133,7 @@ def main():
         allowance=('累计上限 '+raw+' SOL。' if raw else '仅使用已确认的 TTMM 分成和授权期内新增的 TTMM 分成，不设额外累计额度。')
         if not messagebox.askyesno('确认 W1 主网预授权',
             f"W1   {engine.W1}\n发行人   {engine.W2}\n{extra}\n{scope}\n{allowance}\n"
-            '分发模拟净到账至少 0.005 SOL，单笔回购最多 0.5 SOL，保留 0.016 SOL 缓冲，手续费和租金另计。\n'
+            '分发模拟净到账至少 0.005 SOL，每笔回购最多 0.2 SOL，可能连续成交多笔，保留 0.016 SOL 缓冲，手续费和租金另计。\n'
             '同意本机从现在起最多 24 小时自动签名并广播 Pump 分发、W1 回购和永久销毁吗？\n'
             '发行地址始终只读。停止或关窗后不能撤回已发送的交易。',default='no'):
             return

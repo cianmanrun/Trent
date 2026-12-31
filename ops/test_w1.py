@@ -232,6 +232,22 @@ class Operator(unittest.TestCase):
             b[index]^=1
         with self.assertRaises(w.Halt):w.check_split(self.mint,dict(acc(),owner=str(w.SYS)))
 
+    def test_per_order_limit_and_preview_retry_boundary(self):
+        self.assertEqual(w.budget(5*10**9,2*10**9,500000000),200000000)
+        self.assertEqual(w.budget(5*10**9,17000000,w.MAX),17000000)
+        with self.assertRaises(w.Halt):
+            w.checked_buy([self.order()],self.mint,w.TOKEN22,200000001)
+        with self.assertRaises(w.StalePreview):
+            w.check_simulation('BlockhashNotFound',[],False)
+        for program,code in [(w.PUMP,6002),(w.SWAP,6004)]:
+            ixs=[w.Instruction(program,b'',[])]
+            err={'InstructionError':[0,{'Custom':code}]}
+            with self.assertRaises(w.StalePreview):w.check_simulation(err,ixs,True)
+            with self.assertRaises(w.Halt):w.check_simulation(err,ixs,False)
+            with self.assertRaises(w.Halt):w.check_simulation(err,[],True)
+            with self.assertRaises(w.Halt):w.check_simulation(err,[w.Instruction(w.SPL,b'',[])],True)
+        with self.assertRaises(w.Halt):w.check_simulation('InsufficientFundsForFee',[],True)
+
     def test_declined_or_mismatched_approval(self):
         with patch.object(w,'verify_release',return_value=(self.mint,w.TOKEN22,6)), \
              patch.object(w,'funds',return_value=(w.MAX,0,False)), \
