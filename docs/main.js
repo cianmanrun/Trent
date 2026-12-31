@@ -39,7 +39,8 @@ function renderStats(){
     const box=node('div'),dd=node('dd')
     box.title=hint
     const str=String(value)
-    if(str.length>9||str.includes(',')||str.endsWith('%')){
+    if(str==='—'){dd.textContent=str;dd.className='missing'}
+    else if(str.length>9||str.includes(',')||str.endsWith('%')){
       dd.className='amount'
       dd.textContent=str
       if(str.length>13)dd.classList.add('precise')
@@ -131,7 +132,8 @@ function render(){
     pair.removeAttribute('href')
     pair.setAttribute('aria-disabled','true')
   }
-  readout($('index'),last?usd(last.c):'—')
+  if(last)readout($('index'),usd(last.c))
+  else $('index').textContent='—'
   $('index').classList.toggle('long',!!last&&usd(last.c).length>8)
   $('health').textContent=!navigator.onLine?'Offline · reconnecting':
     !settings&&unavailable?'Feed unavailable':!settings?.mint?'CA · TBA':
@@ -403,42 +405,49 @@ function plot(){
   const line=(x1,y1,x2,y2,color)=>{
     ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()
   }
-  ctx.font=width<520?'bold 12px Doto,monospace':'bold 13px Doto,monospace';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.font=width<520?'600 11px monospace':'600 12px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
   const outline=v=>Math.round(top+v*(bottom-top)/100)
   const last=data.at(-1),py=live?y(last.c):outline(outlineY.at(-1)),labelX=right+(width-right)/2
-  ctx.setLineDash([1,6])
+  ctx.setLineDash([3,5])
+  for(let n=1;n<8;n++){
+    const x=Math.round(10+n*(right-10)/8)+.5
+    line(x,top,x,bottom,'#618cff40')
+  }
   for(let i=0;i<=4;i++){
     const v=low+(high-low)*i/4,ty=y(v)
-    line(10,ty+.5,right,ty+.5,'#1b5452')
-    ctx.fillStyle='#26f0f1'
+    line(10,ty+.5,right,ty+.5,'#618cff6b')
+    ctx.fillStyle='#c5dcff'
     if(Math.abs(ty-py)>18)ctx.fillText(live?usd(v):'—',labelX,ty,width-right-8)
   }
-  ctx.setLineDash([4,4]);line(10,py+.5,right,py+.5,'#926522');ctx.setLineDash([])
-  ctx.fillStyle='#fca311';ctx.fillRect(right,py-10,width-right-6,20)
-  ctx.fillStyle='#060400';ctx.font='bold 12px monospace';ctx.fillText(live?usd(last.c):'—',labelX-3,py,width-right-10)
-  ctx.font=width<520?'bold 12px Doto,monospace':'bold 13px Doto,monospace'
+  ctx.setLineDash([4,4]);line(10,py+.5,right,py+.5,'#ffe36aa1');ctx.setLineDash([])
+  ctx.fillStyle='#ffe36a';ctx.fillRect(right,py-10,width-right-6,20)
+  ctx.fillStyle='#081346';ctx.font='bold 12px monospace';ctx.fillText(live?usd(last.c):'—',labelX-3,py,width-right-10)
+  ctx.font=width<520?'600 11px monospace':'600 12px monospace'
   const bar=Math.max(2,Math.floor(spacing*.6))
   function drawCandle(x,open,close,wickTop,wickBottom,rising){
-    line(x+.5,wickTop,x+.5,wickBottom,'#ffc971')
+    const color=rising?'#55ffe0':'#ff79a6'
+    line(x+.5,wickTop,x+.5,wickBottom,color)
     const yy=Math.min(close,open),bh=Math.max(1,Math.abs(close-open))
-    ctx.shadowColor='#fca31199';ctx.shadowBlur=4
-    ctx.fillStyle='#fca311';ctx.fillRect(x-Math.floor(bar/2),yy,bar,bh)
-    ctx.shadowBlur=0
-    if(rising&&bar>2&&bh>2){
-      ctx.fillStyle='#201401';ctx.fillRect(x-Math.floor(bar/2)+1,yy+1,bar-2,bh-2)
+    const left=x-Math.floor(bar/2)
+    ctx.fillStyle=color
+    ctx.fillRect(left,yy,bar,bh)
+    if(bar>3&&bh>2){
+      ctx.fillStyle=rising?'#18c4d5':'#ec4283'
+      ctx.fillRect(left+1,yy+1,bar-2,bh-2)
+      ctx.fillStyle='#ffffff55';ctx.fillRect(left+1,yy+1,1,bh-2)
     }
   }
   for(let i=0;i<count;i++){
     const x=Math.round(12+(Math.max(0,16-count)+i+.5)*spacing)
     const b=data[i]
     if(i%(width<490?15:10)===3){
-      ctx.fillStyle='#d99526';ctx.fillText(live?stamp(b.t):'—:—',x,height-16)
+      ctx.fillStyle='#b2ccff';ctx.fillText(live?stamp(b.t):'—:—',x,height-16)
     }
     if(!live){
       const open=outline(outlineY[i]),close=outline(outlineY[i+1])
       const wickTop=outline(Math.min(outlineY[i],outlineY[i+1])-2-(7*i)%11)
       const wickBottom=outline(Math.max(outlineY[i],outlineY[i+1])+2+(5*i)%9)
-      ctx.globalAlpha=.72
+      ctx.globalAlpha=.88
       drawCandle(x,open,close,wickTop,wickBottom,close<open)
       ctx.globalAlpha=1
       continue
@@ -446,7 +455,7 @@ function plot(){
     b.x=x
     delete b.buyY
     if(cursor===b) {
-      ctx.fillStyle='#26f0f123';ctx.fillRect(x-spacing*.5,top-24,spacing,height-top-3)
+      ctx.fillStyle='#55ffe023';ctx.fillRect(x-spacing*.5,top-24,spacing,height-top-3)
     }
     drawCandle(x,y(b.o),y(b.c),y(b.h),y(b.l),b.c>=b.o)
   }
@@ -464,8 +473,8 @@ function plot(){
     const marks=[...(kinds&1?['B']:[]),...(kinds&2?['X']:[])]
     b.buyY=marks.map((mark,i)=>{
       const yy=Math.max(22,Math.min(height-29,base+dir*(14+i*15)))
-      ctx.fillStyle=mark==='B'?'#26f0f1':'#ffad33';ctx.fillRect(b.x-7,yy-7,14,14)
-      ctx.fillStyle='#060400';ctx.font='bold 11px monospace';ctx.fillText(mark,b.x,yy)
+      ctx.fillStyle=mark==='B'?'#55ffe0':'#ffe36a';ctx.fillRect(b.x-7,yy-7,14,14)
+      ctx.fillStyle='#081346';ctx.font='bold 11px monospace';ctx.fillText(mark,b.x,yy)
       return yy
     })
   }
@@ -477,7 +486,7 @@ function plot(){
     const sy=b.type==='down'?1:-1
     const anchor=sy>0?y(b.l):y(b.h)
     const cy=anchor+sy*(r+5)
-    const color=buy?'#26f0f1':'#ff636a'
+    const color=buy?'#55ffe0':'#ff79a6'
     b.my=cy
     ctx.fillStyle=color
     const crowded=drawOrder.some(other=>other!==b && Math.abs(other.x-x)<r*2+1 &&
@@ -490,7 +499,7 @@ function plot(){
        Math.abs((cursor.type==='down'?y(cursor.l)+15:y(cursor.h)-15)-cy)<20)continue
     ctx.fillRect(x-r,cy-r,2*r,2*r)
     ctx.beginPath();ctx.moveTo(x-4,cy-sy*r);ctx.lineTo(x,anchor+sy);ctx.lineTo(x+4,cy-sy*r);ctx.fill()
-    ctx.fillStyle='#060400';ctx.font='bold 11px monospace';ctx.fillText(buy?'B':'F!',x,cy+.5)
+    ctx.fillStyle='#081346';ctx.font='bold 11px monospace';ctx.fillText(buy?'B':'F!',x,cy+.5)
   }
 }
 function point(ev){

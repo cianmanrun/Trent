@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 468 89">
+<defs>
+<linearGradient id="pearl" x2="0" y2="1">
+<stop stop-color="#fff"/><stop offset=".12" stop-color="#fffae7"/><stop offset=".47" stop-color="#fff3ce"/><stop offset=".49" stop-color="#f6dfac"/><stop offset=".83" stop-color="#fff9e4"/><stop offset="1" stop-color="#ffc478"/>
+</linearGradient>
+<linearGradient id="gold" x2="0" y2="1">
+<stop stop-color="#ffffae"/><stop offset=".2" stop-color="#ffe741"/><stop offset=".52" stop-color="#ffbe00"/><stop offset=".54" stop-color="#ff8b00"/><stop offset="1" stop-color="#ffcf04"/>
+</linearGradient>
+<path id="tee" d="M0 0H46V12H31V51H15V12H0Z"/>
+<path id="em" d="M0 50V7H15L21 25 28 7H42V50H31V26L24 44H18L11 26V50Z"/>
+<g id="letters" fill-rule="evenodd" stroke-linejoin="round">
+ <use xlink:href="#tee"/>
+ <path d="M45 12H68L76 20V43L68 51H45L37 43V20ZM53 23L51 25V38L53 40H60L62 38V25L60 23Z"/>
+ <path d="M80 0H94V51H80Z"/>
+ <path d="M97 12H112L118 35 125 12H140L122 59 115 65H97V54H108L110 51Z"/>
+ <use xlink:href="#tee" x="205"/>
+ <path d="M243 14H256V19L262 14H273V27H260L257 30V51H243Z"/>
+ <path d="M282 12H304L311 19V35H287V40L289 42H309V51H281L273 43V21ZM287 27H298V24L296 22H289L287 24Z"/>
+ <path d="M315 13H328V17L333 13H346L353 20V51H339V26L337 24H332L329 27V51H315Z"/>
+ <path d="M361 2H375V13H384V23H375V38L377 40H384V51H367L361 44V23H356V13H361Z"/>
+</g>
+<path id="amp" fill-rule="evenodd" d="M159 0H181L188 7V18L177 26 182 31 186 25H199L190 39 201 51H183L180 48 176 51H151L143 43V32L155 23 150 17V8ZM163 11V15L169 20 175 15V11ZM162 31L157 35V39L159 41H170L172 39Z"/>
+<g id="logo"><use xlink:href="#letters"/><use xlink:href="#amp"/></g>
+<path id="star" d="M0-12L1.6-2 10 0 1.6 1.6 0 12 -1.6 1.6 -10 0 -1.6-2Z" fill="white"/>
+</defs>
+<g transform="translate(30,9) skewX(-22)" stroke-linejoin="round">
+ <use xlink:href="#logo" x="4" y="8" fill="#061054" stroke="#061054" stroke-width="6"/>
+ <use xlink:href="#logo" x="2" y="4" fill="#214fb4" stroke="#11266f" stroke-width="6"/>
+ <use xlink:href="#logo" fill="#132e80" stroke="#081754" stroke-width="6"/>
+ <use xlink:href="#logo" y="1.2" stroke="#bd8450" stroke-width="2"/>
+ <use xlink:href="#letters" fill="url(#pearl)" stroke="#fffdec" stroke-width="1.6"/>
+ <use xlink:href="#amp" fill="url(#gold)" stroke="#fff38e" stroke-width="1.5"/>
+</g>
+<g transform="translate(416 33) skewX(-18) scale(.51 .52)" stroke-linejoin="round">
+ <rect width="106" height="60" rx="13" y="4" stroke="#06124c" stroke-width="5" fill="#06124c"/>
+ <rect width="106" height="60" rx="13" stroke="#152877" stroke-width="5" fill="url(#gold)"/>
+ <rect x="2" y="2" width="102" height="56" rx="11" fill="none" stroke="#fff4a6" stroke-width="3"/>
+ <g fill="#102262" transform="translate(9 1)"><use xlink:href="#em"/><use xlink:href="#em" x="46"/></g>
+</g>
+<use xlink:href="#star" x="66" y="11"/><use xlink:href="#star" x="332" y="23"/>
+</svg>

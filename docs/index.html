@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#020402">
+<meta name="theme-color" content="#0922bd">
 <title>Toly &amp; Trent | MM</title>
 <meta name="description" content="Toly buys. Trent swears. Follow $TTMM one-minute price moves, oracle alerts and Solana receipts. An independent Solana parody.">
 <link rel="icon" type="image/png" sizes="64x64" href="./tt-mm-64.png">
@@ -21,22 +21,23 @@
 <meta name="twitter:image" content="https://cianmanrun.github.io/Trent/toly-and-trent.png?v=mm1">
 <meta name="twitter:image:alt" content="Toly and Trent smiling at each other beneath a rainbow and a silver dolphin.">
 <meta name="twitter:site" content="@tolytrentmm69">
-<link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=ttmm20">
-<script type="module" src="./main.js?v=split27"></script>
+<link rel="preload" href="./sky.webp" as="image">
+<link rel="stylesheet" href="./style.css?v=aqua1">
+<script type="module" src="./main.js?v=aqua1"></script>
 </head>
 <body>
 <header>
-  <h1>Toly &amp; Trent | MM</h1>
+  <h1><img src="./wordmark.svg" alt="Toly &amp; Trent | MM" width="468" height="89"></h1>
   <strong class="line">Toly buys. Trent swears.</strong>
   <nav>
-    <button id="rules">How it works</button>
+    <button id="rules"><i aria-hidden="true">?</i>How it works</button>
     <a class="handle" id="ca">CA <b>TBA</b></a>
     <a class="handle" id="social" href="https://x.com/tolytrentmm69" target="_blank" rel="noopener noreferrer" aria-label="X @tolytrentmm69"><svg viewBox="0 0 24 24" width="15" height="15" aria-label="X" role="img"><path fill="currentColor" d="M18.9 2H22l-7.2 8.3L23 22h-6.45L11 14.6 4.6 22H1.45l8.12-9.31L1.7 2h6.64l5 6.59zm-1.1 18h1.74L7.36 3.88H5.5z"/></svg> <b>@tolytrentmm69</b></a>
   </nav>
 </header>
 <main>
   <section class="office" aria-label="The desk">
+    <div class="title broadcast"><h2>Oracle Cam</h2><span class="levels" aria-hidden="true"></span></div>
     <div class="frame" id="desk">
       <img id="desk-loading" src="./arcade.webp?v=act10" alt="" fetchpriority="high">
       <video id="loop" muted playsinline loop preload="none" poster="./arcade.webp?v=act10" hidden aria-label="Loop of the arcade desk with a buyer typing and a caller using a megaphone"></video>
@@ -48,9 +49,11 @@
     </div>
   </section>
   <section class="market">
-    <div class="frame plot">
+    <div class="title tick">
       <div class="key"><strong>$TTMM · USD</strong><span id="index"></span></div>
       <div class="legend"><i>F!</i> F-bomb <i class="buy">B</i> Buy <i class="burn">X</i> Burn</div>
+    </div>
+    <div class="frame plot">
       <canvas id="chart" role="img" aria-label="$TTMM candlestick layout. No price data yet."></canvas>
       <div id="detail">1m / USD / ±5% trigger</div>
     </div>
@@ -60,11 +63,11 @@
     </div>
   </section>
   <section class="metrics">
-    <div class="title"><h2 id="statsTitle">Buybacks &amp; burns</h2><small id="basis">All time</small></div>
+    <div class="title totals"><h2 id="statsTitle">Buybacks &amp; burns</h2><small id="basis">All time</small></div>
     <dl id="stats"></dl>
   </section>
   <section class="history">
-    <div class="title">
+    <div class="title records">
       <div class="switch"><button aria-pressed="true" aria-controls="ledger" id="chain">Transactions</button><button aria-pressed="false" aria-controls="log" id="events">Event log</button></div>
       <small id="note">Finalized · UTC</small>
     </div>
@@ -90,14 +93,14 @@
 </main>
 <footer>Independent parody · Artwork and dialogue are fictional. No affiliation with Toly, Trent or Solana.</footer>
 <dialog id="about" aria-labelledby="explain">
-  <form method="dialog"><button>Close</button></form>
-  <h2 id="explain">Toly buys. Trent swears.</h2>
+  <div class="title"><form method="dialog"><button>Close</button></form>
+  <h2 id="explain">Toly buys. Trent swears.</h2></div>
   <p>One desk watches $TTMM. The other reacts when a one-minute candle closes at least 5% above or below its open.</p>
   <h3>The F-Bomb Oracle</h3>
   <p>Trent gets one line per qualifying minute. A wick crossing 5% doesn’t count if the candle closes inside the threshold. The price has to finish at least 5% up or down from the open.</p>
   <p>Trent has 96 lines, half for pumps and half for dumps. His language gets stronger at 8% and goes all out at 10%. A 5% move scores 50 rage. The score tops out at 100. Pick an F! marker or an Event log entry to replay the same line without adding another alert.</p>
   <h3>Reading the chart</h3>
-  <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The Event log counts the last 60 completed minutes. Earlier events are kept below a divider. Rage scores refer only to triggered events. The largest rise and drop compare the open and close of each traded minute. Gaps without reported trades are skipped. B marks a buyback and X marks a burn by the reserve. Both markers open Transactions. Idle character movement never counts as an alert.</p>
+  <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Aqua candles closed up. Pink candles closed down. The Event log counts the last 60 completed minutes. Earlier events are kept below a divider. Rage scores refer only to triggered events. The largest rise and drop compare the open and close of each traded minute. Gaps without reported trades are skipped. B marks a buyback and X marks a burn by the reserve. Both markers open Transactions. Idle character movement never counts as an alert.</p>
   <h3>One reserve</h3>
   <p>The issuer launches $TTMM. A separate wallet receives its creator rewards through Pump fee sharing. The issuer’s initial purchase and personal trades are excluded.</p>
   <h3>Buy back and burn</h3>
@@ -108,8 +111,8 @@
   <p>Inspired by <a href="https://x.com/toly/status/2061626317523788241" target="_blank" rel="noopener noreferrer">Toly’s oracle idea</a>. These are fictional reactions. We don’t read Discord or quote either person.</p>
 </dialog>
 <dialog id="fund" aria-labelledby="fundTitle">
-  <form method="dialog"><button>Close</button></form>
-  <h2 id="fundTitle">Reserve &amp; creator fees</h2>
+  <div class="title"><form method="dialog"><button>Close</button></form>
+  <h2 id="fundTitle">Reserve &amp; creator fees</h2></div>
   <h3>SOL reserve</h3>
   <a id="address" target="_blank" rel="noopener noreferrer" href="https://solscan.io/account/2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r">2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r</a>
   <p id="amount">Reading balance…</p>
