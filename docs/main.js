@@ -1,7 +1,7 @@
 import {scan,inventory,vaults} from './solana.js?v=3'
 import {readout} from './display.js?v=vfd1'
 import {setupDesk} from './desk.js?v=prod5'
-import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=8'
+import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=9'
 import {transactionStats,sol,tokens} from './stats.js?v=8'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
@@ -98,11 +98,13 @@ function renderRows(){
   for(const row of entries)if(row.dataset.t)row.setAttribute('aria-current',Number(row.dataset.t)===current?.t)
   list.replaceChildren(...entries)
 }
-function select(item,trigger=true){
+let replaying=false
+function select(item,trigger=true,replay=true){
+  replaying=!!item&&replay
   current=item;focus=null
-  if(trigger)desk(data,item)
+  desk(data,trigger?item:null)
   $('latest').hidden=!item
-  $('speech').firstElementChild.textContent='Oracle'
+  $('speech').firstElementChild.textContent=item?'Trent':'Oracle'
   $('speech').lastElementChild.textContent=item?.quote??'I’m listening for a 5% move.'
   for(const row of $('rows').querySelectorAll('button'))row.setAttribute('aria-current',Number(row.dataset.t)===item?.t)
   plot()
@@ -146,7 +148,9 @@ function apply(rows,nextPool,src){
   const hit=events.at(-1)
   const alert=hit&&hit.t>=liveStart&&hit.t>(previous||0)&&now()-hit.t<160
   renderRows()
-  select(alert?hit:events.find(b=>b.t===old))
+  // A new quiet candle can refresh the desk but must not fire the last alert again.
+  const keep=!changed&&(replaying||previous===data.at(-1).t)?events.find(b=>b.t===old):null
+  select(alert?hit:keep,!!alert,!alert&&replaying)
 }
 function showBudget(){
   const fees=book?.fees

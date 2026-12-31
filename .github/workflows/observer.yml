@@ -9,6 +9,7 @@ on:
       - 'config.json'
       - 'ops/**'
       - 'docs/market.js'
+      - 'docs/lines.js'
       - 'docs/solana.js'
       - '.github/workflows/observer.yml'
 permissions:

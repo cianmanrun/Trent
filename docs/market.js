@@ -1,3 +1,4 @@
+import {reaction} from './lines.js'
 // Read-only data pipeline shared by Pages and the scheduled collector.
 export const wallet='56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC'
 export const runtime='https://raw.githubusercontent.com/cianmanrun/Trent/oracle/'
@@ -29,10 +30,6 @@ export const minute=t=>Math.floor(t/60)*60
 export const stamp=t=>new Date(t*1000).toISOString().slice(11,16)
 export const usd=n=>!Number.isFinite(n)?'—':n>=1?n.toFixed(2):n<1e-9?n.toExponential(2):n.toFixed(Math.max(4,2-Math.floor(Math.log10(n))))
 export const signed=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%'
-const quotes={
-  up:['What the fuck just launched?!','Who put a rocket under this thing? Fuck!','Fuck, we’re going vertical!'],
-  down:['Where the fuck did the floor go?','Aw, fuck. There goes my coffee.','What the fuck was that red candle?!']
-}
 export function bar(row){
   if(!Array.isArray(row))return
   const [t,o,h,l,c,v]=row
@@ -40,8 +37,8 @@ export function bar(row){
     ![o,h,l,c,v].every(n=>Number.isFinite(n)&&n>0)||h<Math.max(c,o)||l>Math.min(c,o))return
   const move=100*(c-o)/o
   if(!Number.isFinite(move))return
-  const type=Math.abs(move)>=5-1e-10?(move>0?'up':'down'):null
-  return {t,o,h,l,c,v,type,move,rage:Math.min(100,Math.round(Math.abs(move)*10)),quote:type?quotes[type][t/60%3]:''}
+  const {type=null,quote=''}=reaction(t,move)??{}
+  return {t,o,h,l,c,v,type,move,rage:Math.min(100,Math.round(Math.abs(move)*10)),quote}
 }
 export function merge(rows,time=now()){
   const map=new Map()
