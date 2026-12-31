@@ -139,3 +139,47 @@ dialog a{color:var(--cyan);text-underline-offset:.22em}
  .key strong{font-size:.78em}.legend{font-size:.71em}.tools button{padding:.67em .49em}
  .title small{font-size:.74em}#index{font-size:1.08em}
 }
+
+/* Market states and verified reserve receipts */
+.handle{text-decoration:none;max-width:23em}
+.handle[href]:hover{border-color:var(--amber)}
+#standby{display:grid;align-content:center;justify-items:center;gap:.9em;position:absolute;inset:1em;text-align:center;
+background:radial-gradient(#26f0f11f .65px,transparent .8px) center/12px 12px}
+#threshold{display:flex;align-items:center;gap:.21em;line-height:1;color:var(--amber);font:900 clamp(3em,5.1vw,6em)/1 var(--dot);text-shadow:var(--bloom)}
+#status{font:900 1.42em var(--dot);color:var(--cyan);text-shadow:var(--ice)}
+#reason{max-width:26em;line-height:1.45}
+#reserve{border-color:var(--amber);background:var(--amber);color:var(--bg);font-weight:700}
+#reserve:hover{background:var(--hot)}
+#pair{color:var(--cyan);text-decoration:none;padding:.5em .3em;white-space:nowrap}
+#refresh:disabled{opacity:.55;cursor:wait}
+#address{display:block;margin-top:.65em;overflow-wrap:anywhere;font:700 1.07em/1.6 var(--dot)}
+#amount{font-size:1.6em;color:var(--amber)}
+#receipts{max-height:20em;overflow-y:auto;scrollbar-color:var(--edge) var(--bg)}
+.receipt{display:grid;grid-template-columns:30% 18% 20% 18% 14%;padding:.72em 0;border-bottom:1px solid var(--rule)}
+.receipt>*{min-width:0;overflow-wrap:anywhere}
+.receipt a{color:var(--cyan);text-align:right}
+.empty{padding:1.6em 0;max-width:38em;line-height:1.6}
+.amount{font:700 1.24em var(--dot);overflow-wrap:anywhere}
+#index.long{font-size:1.13em}
+.tools div{flex-wrap:wrap}
+#health{font-size:.84em}
+@media(max-width:660px){
+  #detail{font-size:.74em;letter-spacing:0;max-width:94%}
+  .tools div{gap:.35em}
+  .tools button{padding:.54em .48em}
+  .receipt,#ledger .labels{grid-template-columns:24% 20% 22% 16% 18%;font-size:.82em}
+  .receipt{font-size:.88em}
+  #threshold{font-size:3.1em}
+  #stats dd{font-size:1.14em}
+  #index{font-size:1em}
+  #index.long{font:700 .95em var(--dot)}
+  #index.long .sr-value{position:static;clip-path:none}
+  #index.long .display{display:none}
+  nav:has(.handle[href]){flex-wrap:wrap;gap:.6em;margin-left:0}
+}
+@media(max-width:410px){
+  .tools div{justify-content:center}
+  .key strong{font-size:.8em}
+  #ledger .labels{letter-spacing:0;font-size:.72em}
+  .receipt,#ledger .labels{grid-template-columns:26% 18% 21% 15% 20%}
+}

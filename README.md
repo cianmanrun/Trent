@@ -1,27 +1,25 @@
 # Toly & Trent
 
-[Open the desk](https://cianmanrun.github.io/Trent/)
+Independent parody and Solana market observer. The deployed application is in docs/. The historical source snapshot outside docs/ is not the production application. Do not run legacy build_pages.py over the site.
 
-An independent parody with a continuously animated Y2K arcade scene based on the supplied portrait, a separate static portrait and fictional dialogue. This is a browser-only preview. It does not measure real people or Discord activity, connect a wallet, execute trades, lock tokens, or report live market statistics. The contract and social handle are pending.
+## Run
 
-## Try it
+Use Node 22+ for `npm test`. The site and observer have no build step or npm runtime dependencies. Serve the site with `python -m http.server 8080 --directory docs`. Pages serves main /docs.
 
-Serve the published directory with `python -m http.server 8080 --directory docs` and visit http://localhost:8080/. No dependencies are needed for the frontend.
+## Market publication
 
-- Pump or dump the price index, or trigger a test buy. No RPC requests are made.
-- Select a marker or event to replay its desk reaction. Replay does not affect the counters.
-- One sandbox minute per step, starting at index 100. At least 5% absolute close-to-open movement triggers one F-bomb. Rage equals the absolute percentage move times ten rounded to an integer, capped at 100. The window contains 60 candles.
-- The Transactions view is reserved for verified fee claims, buybacks and locks. No example transactions enter that view.
-- The portrait is a static WebP with an independent price replay widget. Click its small chart to pause or resume. The default 3D arcade uses WebGL 2 and honors reduced motion. The pause/play button controls the characters. A silent loop of the same scene loads on devices without WebGL 2. Only the 3D renderer responds to pointer movement and actions with poses. The last view preference is stored locally. Neither view adds sandbox events on its own.
+The separate oracle branch stores config.json and feed.json. An authenticated operator with GitHub CLI and Python (solders 0.27.1) can run `python ops/publish.py --check MINT` and then `python ops/publish.py MINT`. Use `--x HANDLE` for the social account. Publication checks the mainnet cluster, initialized mint, token program, supply and Pump bonding curve. It refuses silent mint replacement and uses a GitHub blob SHA to detect conflicts. It publishes no trading instructions. No wallet material belongs on GitHub.
 
-## Source
+Open pages check the public Contents API rapidly for the first 50 seconds before launch, then periodically and on focus. A raw branch copy provides a slower fallback. GitHub rate limits, browser background throttling, indexer delay and CDN caching can delay updates. No guaranteed propagation time.
 
-GitHub Pages serves only `docs/` on main. The previous imported site outside that directory is retained as provenance. Do not serve the repository root as the new site. The preview uses `docs/duo.webp`, `docs/main.js`, `docs/index.html` and `docs/style.css`. The view switch and price replay live in `docs/desk.js`. The arcade imports `docs/office.js` on demand. The characters and articulated props are modeled in `docs/cast.js` and `docs/props.js`.
+## Observations
 
-The supplied illustration in `docs/duo.webp` also provides the facial textures. The face meshes and their moving jaws, brows and eyelids are implemented in `docs/face.js` with topology from `docs/heads.js`. To rebuild the topology, install NumPy and SciPy in a Python environment and run `python rig_faces.py` from the repository root. The generated module is checked in so browsers need no Python runtime.
+The browser discovers the most active indexed base-token market. It rejects mismatched mints and incomplete or zero-volume candles. Each qualifying closed minute contributes one event. A +/-5% move triggers the character, not a purchase. Market data is reported by GeckoTerminal, not independently audited tick data.
 
-Before launch, wire a verified data source to the correct mint and replace the sandbox with confirmed candle and transaction records. Setting the header fields alone does not activate a market maker.
+The Transactions desk checks finalized Solana transactions against a pinned reserve. Direct transfers are funding, not evidence of creator earnings. A claim counts net native balance change before network fees. A buy requires a recognized Pump purchase, wallet signature, native debit and matching token gain. SOL debit can include rent. A lock requires a matching Meteora V2 escrow credit, 36,500-day immutable cliff, reserve as beneficiary and matching token debit. Unknown instructions are excluded. This report is not a complete wallet tax statement.
 
-## Display
+The public observer refreshes the archive on workflow dispatch and a best-effort five-minute schedule. To run once, check out oracle separately and run `node ops/collect.mjs PATH_TO_ORACLE`. Configure SOLANA_RPC privately in the observer environment for dedicated capacity. Never add secrets to docs/ or the public journal. The open dashboard also refreshes the wallet directly. Always inspect timestamps and transaction links before making decisions.
 
-The price chart and counters use a dark fluorescent display theme. `docs/display.js` renders the price and statistics as seven-segment figures with equivalent text for screen readers. The theme uses locally served Doto and IBM Plex Sans Condensed fonts. Both licenses are included in `docs/fonts/`. The mesh overlay is kept off the portrait and 3D canvas.
+## Custody
+
+No signing keys, trading permission or withdrawal capabilities are distributed with this site. Publishing a contract address cannot authorize spending or token locks. The reserve is shown independently from the issuer. Do not send assets without first verifying owner recovery.

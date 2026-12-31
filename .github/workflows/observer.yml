@@ -1,0 +1,50 @@
+name: Trent observer
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    branches: [main, oracle]
+    paths:
+      - 'config.json'
+      - 'ops/**'
+      - 'docs/market.js'
+      - 'docs/solana.js'
+      - '.github/workflows/observer.yml'
+permissions:
+  contents: write
+concurrency:
+  group: trent-observer
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: oracle
+          path: journal
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.test.mjs
+      - name: Read finalized receipts and closed market candles
+        id: collect
+        continue-on-error: true
+        run: node ops/collect.mjs journal
+        env:
+          SOLANA_RPC: ${{ secrets.SOLANA_RPC }}
+      - name: Publish observer output only
+        working-directory: journal
+        run: |
+          git add -- feed.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="Trent observer" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'Update finalized reserve journal and price history'
+          git push origin HEAD:oracle
+      - if: steps.collect.outcome == 'failure'
+        run: exit 1

@@ -1,0 +1,113 @@
+import {validKey,wallet} from './market.js'
+const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
+const swap='pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'
+const wsol='So11111111111111111111111111111111111111112'
+const base58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+function decode(s){
+  if(!s||s.length>1000)return ''
+  let n=0n
+  for(const c of s){
+    const i=base58.indexOf(c)
+    if(i<0)return ''
+    n=58n*n+BigInt(i)
+  }
+  let h=n.toString(16)
+  if(h.length%2)h='0'+h
+  return ('00'.repeat(s.match(/^1*/)[0].length)+h)
+}
+const prefix=s=>decode(s).slice(0,16)
+const lock='LocpQgucEQHbqNABEYvBvwoxCPsSbG91A1QaQhQQqjn'
+const total=arr=>arr.reduce((s,b)=>s+BigInt(b.uiTokenAmount.amount),0n)
+// Pump IDLs. Select the actual trader and base mint from the instruction,
+// not from arbitrary keys in the same transaction.
+const selectors=new Set(['66063d1201daebea','38fc74089edfcd5f','b817ee6167c5d33d','c2ab1c46504d5b2f'])
+function isPurchase(ix,mint,wallet){
+  if(ix.programId!==pump&&ix.programId!==swap)return false
+  const code=prefix(ix.data),a=ix.accounts
+  if(!selectors.has(code)||!a)return false
+  if(ix.programId===swap)return a[1]===wallet&&a[3]===mint&&a[4]===wsol
+  if(code==='66063d1201daebea'||code==='38fc74089edfcd5f')return a[2]===mint&&a[6]===wallet
+  return a[1]===mint&&a[2]===wsol&&a[13]===wallet
+}
+export function receipt(tx,mint,signature,walletOverride){
+  const owner=walletOverride??wallet
+  const msg=tx?.transaction?.message,m=tx?.meta
+  if(!msg||m?.err!==null||tx.transaction.signatures[0]!==signature||!validKey(signature,64)||!tx.blockTime)return
+  const idx=msg.accountKeys.findIndex(k=>k.pubkey===owner)
+  if(idx===-1)return
+  const delta=m.postBalances[idx]-m.preBalances[idx]
+  if(!Number.isSafeInteger(delta))return
+  const fee=idx===0?(m.fee??0):0
+  const base={signature,t:tx.blockTime,slot:tx.slot,fee}
+  if(delta>0&&!msg.accountKeys[idx].signer){
+    const deposits=msg.instructions.filter(ix=>ix.programId==='11111111111111111111111111111111'&&
+      ix.parsed?.type==='transfer'&&ix.parsed.info.destination===owner&&ix.parsed.info.source!==owner)
+    if(deposits.length&&deposits.reduce((s,i)=>s+i.parsed.info.lamports,0)===delta)
+      return {...base,kind:'Funding',lamports:delta}
+  }
+  if(!msg.accountKeys[idx].signer)return
+  const net=delta+fee
+  const claim=msg.instructions.some(i=>
+    (i.programId===pump&&prefix(i.data)==='1416567bc61cdb84'&&i.accounts[0]===owner)||
+    (i.programId===swap&&prefix(i.data)==='a039592ab58b2b42'&&i.accounts[0]===wsol&&i.accounts[2]===owner))
+  if(claim&&net>=0&&!msg.instructions.some(i=>i.programId==='11111111111111111111111111111111'))
+    return {...base,kind:'Claim',lamports:net}
+  if(!mint)return
+  const amounts=(list,w)=> (list??[]).filter(x=>x.owner===w&&x.mint===mint)
+  const pre=amounts(m.preTokenBalances,owner),post=amounts(m.postTokenBalances,owner)
+  const gain=total(post)-total(pre)
+  for(const i of msg.instructions){
+    if(i.programId!==lock||prefix(i.data)!=='b59b68b7b680232f')continue
+    const buf=Uint8Array.from(decode(i.data).match(/../g),x=>parseInt(x,16)),a=i.accounts
+    const view=new DataView(buf.buffer)
+    if(buf.length!==59||a[2]!==mint||a[4]!==owner||a[6]!==owner||!validKey(a[1]))continue
+    const u64=offset=>view.getBigUint64(offset,true)
+    const start=Number(u64(8)),unlockAt=Number(u64(16))
+    const amount=u64(32)
+    if(!amount||gain!==-amount||Math.abs(tx.blockTime-start)>300||unlockAt-start!==3153600000||
+      u64(24)!==1n||buf.subarray(40).some(Boolean))continue
+    const escrowBalance=list=>total(amounts(list,a[1]).filter(b=>msg.accountKeys[b.accountIndex]?.pubkey===a[3]))
+    if(escrowBalance(m.postTokenBalances)-escrowBalance(m.preTokenBalances)!==amount)continue
+    return {...base,kind:'Lock',amount:String(amount),decimals:pre[0].uiTokenAmount.decimals,
+      lamports:0,escrow:a[1],unlockAt}
+  }
+  const ix=msg.instructions.concat((m.innerInstructions||[]).flatMap(g=>g.instructions))
+  if(gain<=0n||net>=0||!ix.some(i=>isPurchase(i,mint,owner)))return
+  return {...base,kind:'Buyback',lamports:-net,amount:String(gain),decimals:post[0].uiTokenAmount.decimals}
+}
+export async function rpc(method,params=[]){
+  const endpoint=globalThis.process?.env?.SOLANA_RPC||'https://solana-rpc.publicnode.com'
+  const res=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({id:1,jsonrpc:'2.0',method,params}),signal:AbortSignal.timeout(10000)})
+  if(!res.ok)throw Error('Solana RPC '+res.status)
+  const {result,error}=await res.json()
+  if(error||result==null)throw Error('RPC read failed: '+method)
+  return result
+}
+export async function scan(mint,prior,call=rpc){
+  const opts={commitment:'finalized'}
+  const genesis=await call('getGenesisHash')
+  if(genesis!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')throw Error('Wrong cluster')
+  const balance=await call('getBalance',[wallet,opts])
+  const supply=mint?(await call('getTokenSupply',[mint,opts])).value.amount:null
+  const batch=[],seen=new Set()
+  let before,done=false
+  // Work backwards until the last successful cursor. Resume even a long
+  // backlog across runs. Never advance the cursor past a failed read.
+  const cursor=prior.cursor||null
+  before=prior.pending?.before
+  const until=cursor||undefined
+  const page=await call('getSignaturesForAddress',[wallet,{...opts,before,until,limit:48}])
+  done=page.length<48
+  for(const s of page){
+    if(s.err||s.confirmationStatus!=='finalized'||seen.has(s.signature))continue
+    seen.add(s.signature)
+    const tx=await call('getTransaction',[s.signature,{...opts,encoding:'jsonParsed',maxSupportedTransactionVersion:0}])
+    const entry=receipt(tx,mint,s.signature)
+    if(entry)batch.push(entry)
+  }
+  const newest=prior.pending?.newest||page[0]?.signature||cursor
+  const all=new Map([...prior.receipts,...batch].map(x=>[x.signature,x]))
+  return {supply,balance:balance.value,slot:balance.context.slot,receipts:[...all.values()].sort((a,b)=>b.slot-a.slot),
+    cursor:done?newest:cursor,pending:done?null:{before:page.at(-1).signature,newest}}
+}

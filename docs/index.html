@@ -6,11 +6,11 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#020402">
 <title>Toly &amp; Trent · The F-Bomb Oracle</title>
-<meta name="description" content="Toly buys. Trent swears. Try the two fictional traders in a price sandbox before launch. An independent Solana parody.">
-<link rel="icon" href="./icon.svg?v=vfd1">
+<meta name="description" content="Toly buys. Trent swears. Follow one-minute price moves, oracle alerts and Solana receipts. An independent Solana parody.">
+<link rel="icon" href="./icon.svg?v=prod1">
 <link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=vfd1">
-<script type="module" src="./main.js?v=vfd1"></script>
+<link rel="stylesheet" href="./style.css?v=prod1">
+<script type="module" src="./main.js?v=prod1"></script>
 </head>
 <body>
 <header>
@@ -18,57 +18,62 @@
   <strong class="line">Toly buys. Trent swears.</strong>
   <nav>
     <button id="rules">How it works</button>
-    <span class="handle">CA <b>TBA</b></span>
-    <span class="handle"><svg viewBox="0 0 24 24" width="15" height="15" aria-label="X" role="img"><path fill="currentColor" d="M18.9 2H22l-7.2 8.3L23 22h-6.45L11 14.6 4.6 22H1.45l8.12-9.31L1.7 2h6.64l5 6.59zm-1.1 18h1.74L7.36 3.88H5.5z"/></svg> <b>TBA</b></span>
+    <a class="handle" id="ca">CA <b>TBA</b></a>
+    <a class="handle" id="social"><svg viewBox="0 0 24 24" width="15" height="15" aria-label="X" role="img"><path fill="currentColor" d="M18.9 2H22l-7.2 8.3L23 22h-6.45L11 14.6 4.6 22H1.45l8.12-9.31L1.7 2h6.64l5 6.59zm-1.1 18h1.74L7.36 3.88H5.5z"/></svg> <b>TBA</b></a>
   </nav>
 </header>
 <main>
   <section class="office" aria-label="The desk">
     <div class="frame" id="desk">
-      <img id="desk-loading" src="./arcade.webp?v=duo6" alt="" fetchpriority="high">
+      <img id="desk-loading" src="./arcade.webp?v=prod1" alt="" fetchpriority="high">
       <div id="portrait" hidden>
         <img id="room" src="./duo.webp" width="1448" height="1086" loading="lazy" alt="Y2K parody illustration of Toly and Trent at two CRT monitors overlooking the city at dusk">
-        <button type="button" id="terminal" aria-label="Pause sandbox price replay" title="Pause sandbox price replay">
+        <button type="button" id="terminal" aria-label="Pause price replay" title="Pause price replay">
           <canvas id="tape" width="312" height="294" aria-hidden="true"></canvas>
         </button>
       </div>
-      <video id="loop" muted playsinline loop preload="none" poster="./arcade.webp?v=duo6" hidden aria-label="Loop of the arcade desk with a buyer typing and a caller using a megaphone"></video>
+      <video id="loop" muted playsinline loop preload="none" poster="./arcade.webp?v=prod1" hidden aria-label="Loop of the arcade desk with a buyer typing and a caller using a megaphone"></video>
       <canvas id="arcade" role="img" aria-label="Animated Y2K parody of Toly typing at the computer and Trent raising a megaphone" hidden></canvas>
     </div>
     <div class="desk-line">
-      <div id="speech" aria-live="polite"><b>Oracle</b><span>I swear this was a quiet job.</span></div>
+      <div id="speech" aria-live="polite"><b>Oracle</b><span>I’m listening for a 5% move.</span></div>
       <div class="views"><button id="motion" aria-label="Pause characters" title="Pause characters" hidden></button>
       <button id="mode" type="button" aria-controls="desk" aria-pressed="false" title="Show the animated desk">3D arcade</button></div>
     </div>
   </section>
   <section class="market">
     <div class="frame plot">
-      <div class="key"><strong>Price sandbox</strong><span id="index"></span></div>
+      <div class="key"><strong>Price · USD</strong><span id="index"></span></div>
       <div class="legend"><i>F!</i> F-bomb <i class="buy">B</i> Buy</div>
-      <canvas id="chart" role="img" aria-label="Illustrative one minute candlesticks. Use the event log below to inspect moves."></canvas>
+      <canvas id="chart" role="img" aria-label="One-minute candles in USD. Select an event to inspect its candle."></canvas>
       <div id="detail"></div>
+      <div id="standby">
+        <div id="threshold" aria-label="Five percent in either direction"><span>±</span><span id="five"></span><span>%</span></div>
+        <strong id="status" role="status">Checking market</strong>
+        <p id="reason">The oracle reads each completed one-minute candle.</p>
+      </div>
     </div>
     <div class="tools">
-      <span>Preview only · No live trades</span>
-      <div><button id="pump">Pump +8%</button><button id="dump">Dump −8%</button><button id="buy">Test buy</button><button id="reset">Reset</button></div>
+      <span id="health" role="status">Checking feed</span>
+      <div><button id="copy" hidden>Copy CA</button><button id="latest" hidden>Latest</button><a id="pair" hidden target="_blank" rel="noopener noreferrer">Pool ↗</a><button id="refresh">Refresh</button><button id="reserve">Reserve</button></div>
     </div>
   </section>
   <section class="metrics">
-    <div class="title"><h2 id="statsTitle">F-Bomb Oracle</h2><small id="basis">Sandbox</small></div>
+    <div class="title"><h2 id="statsTitle">F-Bomb Oracle</h2><small id="basis">1m candles</small></div>
     <dl id="stats"></dl>
   </section>
   <section class="history">
     <div class="title">
       <div class="switch"><button aria-pressed="true" id="events">Event log</button><button aria-pressed="false" id="chain">Transactions</button></div>
-      <small id="note">Select a row to replay</small>
+      <small id="note">UTC</small>
     </div>
     <div id="log">
-      <div class="row labels"><span>Minute</span><span>Trigger</span><span>Move</span><span>Desk reaction</span><span>Rage</span></div>
+      <div class="row labels"><span>UTC</span><span>Trigger</span><span>Move</span><span>Desk reaction</span><span>Rage</span></div>
       <div id="rows"></div>
     </div>
     <div id="ledger" hidden>
-      <div class="labels"><span>Transaction</span><span>SOL</span><span>Coins</span><span>Time</span><span>Proof</span></div>
-      <strong>Waiting for launch</strong><p>Creator fee claims, buybacks and locks will appear here once verified on Solana. Sandbox actions stay in the event log.</p>
+      <div class="labels"><span>Transaction</span><span>SOL</span><span>Tokens</span><span>Time</span><span>Proof</span></div>
+      <div id="receipts"></div>
     </div>
   </section>
 </main>
@@ -76,16 +81,28 @@
 <dialog id="about" aria-labelledby="explain">
   <form method="dialog"><button>Close</button></form>
   <h2 id="explain">Toly buys. Trent swears.</h2>
-  <p>One trader looks after a buyback desk. The other has a very short fuse. They share a chart.</p>
-  <h3>The buyback desk</h3>
-  <p>The plan is to use creator fees to buy the token and lock the purchases for 100 years. The desk has no sell rule. There is no official mint yet and this preview never places orders or requests a wallet.</p>
-  <h3>The desk</h3>
-  <p>The two characters are always on shift. The buyer types at the computer while the caller works the megaphone. Their idle movements never count as events. Switch to Portrait for the illustration and click the small monitor to pause or resume its price replay. Both views share one sandbox. Devices without WebGL 2 show a silent loop of the desk instead of event-specific poses.</p>
+  <p>One desk watches the market. The other reacts when a one-minute candle closes at least 5% above or below its open.</p>
   <h3>The F-Bomb Oracle</h3>
-  <p>When a one-minute candle closes at least 5% above or below its open, the oracle drops one F-bomb. Each percentage point of movement adds 10 points to that candle’s rage score, up to 100. Tap an event to replay it without counting it twice.</p>
-  <h3>Try it here</h3>
-  <p>The sandbox begins at index 100 with an illustrative price path. Each button adds a minute. Test buy adds a buy marker and a desk message without changing the price. Reset restores the example. The log keeps the latest 60 candles on this device for this session.</p>
+  <p>One qualifying minute gets one reaction. A 5% move scores 50 rage. A move of 10% or more scores 100. Pick a marker or an event to replay it without changing the count.</p>
+  <h3>Reading the chart</h3>
+  <p>The chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The counters use the last hour of clock time. Gaps without reported trades are skipped. Idle character movement never counts as an alert.</p>
+  <h3>The reserve</h3>
+  <p>Creator rewards go to the creator first. The creator can send SOL to the public reserve. Incoming SOL is counted as funding. Its source cannot be inferred from a transfer alone.</p>
+  <p>The plan is to buy on either green or red candles and batch the tokens into 100-year Meteora locks. Only confirmed locks count. Buyback debits and claim credits exclude network fees and can include account rent. Check Reserve for operating status.</p>
+  <h3>Sources</h3>
+  <p>GeckoTerminal supplies pool candles. Indexing and network delays can affect the latest minute. Transactions are linked to Solana receipts. The artwork and dialogue are original parody.</p>
   <p>Inspired by <a href="https://x.com/toly/status/2061626317523788241" target="_blank" rel="noopener noreferrer">Toly’s oracle idea</a>. These are fictional reactions. We don’t read Discord or quote either person.</p>
+</dialog>
+<dialog id="fund" aria-labelledby="fundTitle">
+  <form method="dialog"><button>Close</button></form>
+  <h2 id="fundTitle">SOL reserve</h2>
+  <h3>Solana · Mainnet</h3>
+  <a id="address" target="_blank" rel="noopener noreferrer" href="https://solscan.io/account/56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC">56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC</a>
+  <p id="amount">Reading balance…</p>
+  <p id="checked"></p>
+  <h3>Execution</h3>
+  <p>Automatic purchases and locking are off. Deposits stay in the reserve until an authorized transaction is signed.</p>
+  <p>Use the address link to inspect every transaction. No wallet connection is required.</p>
 </dialog>
 <noscript>Enable JavaScript to try the desk.</noscript>
 </body></html>

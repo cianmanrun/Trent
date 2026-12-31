@@ -1,3 +1,4 @@
+import {usd,stamp} from './market.mjs'
 // Standalone price replay. No writes to market data, counters or the oracle.
 function priceMonitor(button,screen){
   const tape=button.querySelector('canvas'),g=tape.getContext('2d')
@@ -16,7 +17,13 @@ function priceMonitor(button,screen){
   }
   new ResizeObserver(fit).observe(screen)
   function draw(){
-    if(!series.length)return
+    button.disabled=!series.length
+    if(!series.length){
+      g.fillStyle='#192b50';g.fillRect(0,0,312,294)
+      g.font='bold 40px monospace';g.fillStyle='#aafbe6'
+      g.fillText('T & T',65,132);g.font='23px monospace';g.fillText('F-BOMB ORACLE',39,183)
+      return
+    }
     const b=series[at],accent=colors[b.type]??(b.c>=b.o?colors.up:colors.down)
     const position=at+elapsed/350
     const first=Math.max(0,Math.floor(position)-18)
@@ -29,7 +36,7 @@ function priceMonitor(button,screen){
     g.textBaseline='middle'
     g.font='bold 28px monospace'
     g.fillStyle='#d6e5fa'
-    g.fillText((paused?'II ':held>0?'T+'+b.t+' ':'')+b.c.toFixed(2),16,34,208)
+    g.fillText((paused?'II ':held>0?stamp(b.t)+' ':'')+usd(b.c),16,34,208)
     if(held>0&&!paused)rect(accent,0,0,312,6)
     if(!paused)rect(accent,251,23,13,13)
     for(const [j,c] of candles.entries()){
@@ -40,7 +47,7 @@ function priceMonitor(button,screen){
     }
     g.fillStyle=accent
     g.font='bold 25px monospace'
-    const name=b.type==='buy'?'TEST BUY':b.type==='down'?'DUMP':b.type==='up'?'PUMP':'REPLAY'
+    const name=b.type==='buy'?'BUY':b.type==='down'?'DUMP':b.type==='up'?'PUMP':'REPLAY'
     g.fillText(paused?'PAUSED':name,15,262)
     g.fillText(b.type==='buy'?'B':(b.move>0?'+':'')+b.move.toFixed(1)+'%',159,262)
     rect(accent,0,289,Math.round(275*position/series.length),5)
@@ -62,7 +69,7 @@ function priceMonitor(button,screen){
   function schedule(){
     cancelAnimationFrame(request)
     clock=0
-    button.title=paused?'Resume sandbox price replay':'Pause sandbox price replay'
+    button.title=!series.length?'The oracle is waiting for candles':paused?'Resume price replay':'Pause price replay'
     button.setAttribute('aria-label',button.title)
     if(enabled&&visible&&!document.hidden&&!paused&&series.length)request=requestAnimationFrame(tick)
   }
@@ -76,7 +83,7 @@ function priceMonitor(button,screen){
     show(on){enabled=on;if(on)fit();schedule()},
     update(data,item){
       series=data
-      at=item?data.indexOf(item):paused?data.length-1:Math.min(19,data.length-1)
+      at=item&&data.includes(item)?data.indexOf(item):paused?data.length-1:Math.min(19,data.length-1)
       elapsed=0;held=item?2150:0
       draw();schedule()
     }
@@ -122,7 +129,7 @@ export function setupDesk(){
     room=null
     videoMode=true
     video.muted=true
-    video.src='./night-shift.mp4?v=duo6'
+    video.src='./night-shift.mp4?v=prod1'
   }
   async function openArcade(remember){
     if(!room&&!videoMode){
@@ -130,7 +137,7 @@ export function setupDesk(){
       try{
         if(!canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'}))fallback()
         else{
-          const {createRoom}=await import('./office.js?v=duo6')
+          const {createRoom}=await import('./office.js?v=prod1')
           room=await createRoom(canvas)
         }
       }catch(error){

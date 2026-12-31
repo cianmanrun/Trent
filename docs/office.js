@@ -84,7 +84,12 @@ function set(scene){
   }
   const paint=data=>ticker.update((g,w,h)=>{
     g.fillStyle='#090d22';g.fillRect(0,0,w,h)
-    g.fillStyle='#aafbe6';g.font='bold 11px monospace';g.fillText('TEST / '+data.at(-1).c.toFixed(2),7,15)
+    g.fillStyle='#aafbe6';g.font='bold 11px monospace';if(!data.length){
+      g.fillStyle='#aafbe6';g.font='bold 24px monospace';g.fillText('T & T',31,46)
+      g.font='bold 11px monospace';g.fillText('ORACLE',43,68)
+      return
+    }
+    g.fillText('USD '+data.at(-1).c.toPrecision(4),7,15)
     const arr=data.slice(-33),min=Math.min(...arr.map(e=>e.l))
     const range=Math.max(...arr.map(e=>e.h))-min||1
     const y=v=>Math.round(h-7-(v-min)*(h-30)/range)
