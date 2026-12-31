@@ -13,7 +13,7 @@ let error=false
 async function account(){
   try{
     const r=await scan(cfg.mint,next)
-    if(!next.scannedAt||next.cursor!==r.cursor||next.balance!==r.balance||next.supply!==r.supply||next.pending||r.pending||now()-next.scannedAt>=3600)
+    if(!next.scannedAt||next.fees?.pumpFees!==r.fees?.pumpFees||next.fees?.swapFees!==r.fees?.swapFees||next.cursor!==r.cursor||next.balance!==r.balance||next.supply!==r.supply||next.pending||r.pending||now()-next.scannedAt>=3600)
       Object.assign(next,r,{scannedAt:now()})
     console.log('Reserve finalized at slot',r.slot,'receipts',r.receipts.length)
   }catch(e){console.error('Reserve read unavailable',e.message);error=true}

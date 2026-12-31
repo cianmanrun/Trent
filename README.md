@@ -23,3 +23,8 @@ The public observer refreshes the archive on workflow dispatch and a best-effort
 ## Custody
 
 No signing keys, trading permission or withdrawal capabilities are distributed with this site. Publishing a contract address cannot authorize spending or token locks. The reserve is shown independently from the issuer. Do not send assets without first verifying owner recovery.
+
+
+## Reserve reconciliation
+
+Reserve reads both the Pump creator vault and the PumpSwap wrapped SOL account for the reserve public key. Verify the address derivations with `python ops/verify_vaults.py`. Pump rent is excluded. These balances cannot be attributed to an individual mint if the wallet is shared. A separate issuing account must send SOL to the reserve for that funding to appear. Bought less locked compares observed trades with matched lock receipts, not arbitrary token deposits.

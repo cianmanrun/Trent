@@ -20,14 +20,15 @@ const lock='LocpQgucEQHbqNABEYvBvwoxCPsSbG91A1QaQhQQqjn'
 const total=arr=>arr.reduce((s,b)=>s+BigInt(b.uiTokenAmount.amount),0n)
 // Pump IDLs. Select the actual trader and base mint from the instruction,
 // not from arbitrary keys in the same transaction.
-const selectors=new Set(['66063d1201daebea','38fc74089edfcd5f','b817ee6167c5d33d','c2ab1c46504d5b2f'])
+const selectors=new Set(['66063d1201daebea','38fc74089edfcd5f','b817ee6167c5d33d','c2ab1c46684d5b2f','c62e1552b4d9e870','07051dc4f5176550','e1f7501ed5b38488'])
 function isPurchase(ix,mint,wallet){
   if(ix.programId!==pump&&ix.programId!==swap)return false
   const code=prefix(ix.data),a=ix.accounts
   if(!selectors.has(code)||!a)return false
-  if(ix.programId===swap)return a[1]===wallet&&a[3]===mint&&a[4]===wsol
+  const v3=code==='07051dc4f5176550'||code==='e1f7501ed5b38488'
+  if(ix.programId===swap)return !v3&&code!=='38fc74089edfcd5f'&&a[1]===wallet&&a[3]===mint&&a[4]===wsol
   if(code==='66063d1201daebea'||code==='38fc74089edfcd5f')return a[2]===mint&&a[6]===wallet
-  return a[1]===mint&&a[2]===wsol&&a[13]===wallet
+  return code!=='c62e1552b4d9e870'&&a[1]===mint&&a[2]===wsol&&a[v3?8:13]===wallet
 }
 export function receipt(tx,mint,signature,walletOverride){
   const owner=walletOverride??wallet
@@ -49,6 +50,7 @@ export function receipt(tx,mint,signature,walletOverride){
   const net=delta+fee
   const claim=msg.instructions.some(i=>
     (i.programId===pump&&prefix(i.data)==='1416567bc61cdb84'&&i.accounts[0]===owner)||
+    (i.programId===pump&&prefix(i.data)==='cf118af204221338'&&i.accounts[0]===owner&&i.accounts[4]===wsol)||
     (i.programId===swap&&prefix(i.data)==='a039592ab58b2b42'&&i.accounts[0]===wsol&&i.accounts[2]===owner))
   if(claim&&net>=0&&!msg.instructions.some(i=>i.programId==='11111111111111111111111111111111'))
     return {...base,kind:'Claim',lamports:net}
@@ -84,12 +86,43 @@ export async function rpc(method,params=[]){
   if(error||result==null)throw Error('RPC read failed: '+method)
   return result
 }
+// Derived from this reserve, not the launcher's wallet. See ops/verify_vaults.py.
+export const vaults={
+  curve:'2oz9RPCPPJeaZnvNECh2be8ATxzPNeUoWLsf6crazVR4',
+  authority:'94SYY4trpNeMsoYkXZ27y76GJtD47wMAncHkswqwbq61',
+  swap:'5UhSF7g5v8X9HuKvhez8dNfQ8oXwztR5YE9HXdKFEYv6'
+}
+export async function readFees(call=rpc){
+  const {value:[curve,ata],context}=await call('getMultipleAccounts',[[vaults.curve,vaults.swap],{
+    encoding:'jsonParsed',commitment:'finalized'
+  }])
+  let pumpFees=0,swapFees=0
+  if(curve){
+    if(![pump,'11111111111111111111111111111111'].includes(curve.owner)||!Number.isInteger(curve.space))throw Error('Unknown curve vault')
+    const rent=await call('getMinimumBalanceForRentExemption',[curve.space,{commitment:'finalized'}])
+    pumpFees=Math.max(0,curve.lamports-rent)
+  }
+  if(ata){
+    const a=ata.data?.parsed?.info
+    if(!a||a.owner!==vaults.authority||a.mint!==wsol||ata.owner!=='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA')throw Error('Unexpected swap vault')
+    swapFees=Number(a.tokenAmount.amount)
+  }
+  if(!Number.isSafeInteger(pumpFees+swapFees))throw Error('Unexpected balance')
+  return {pumpFees,swapFees,slot:context.slot}
+}
+export function inventory(book){
+  if(!book||book.pending)return null
+  const count=k=>book.receipts.filter(r=>r.kind===k).reduce((s,r)=>s+BigInt(r.amount),0n)
+  const pending=count('Buyback')-count('Lock')
+  return pending>=0n?pending:null
+}
 export async function scan(mint,prior,call=rpc){
   const opts={commitment:'finalized'}
   const genesis=await call('getGenesisHash')
   if(genesis!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')throw Error('Wrong cluster')
-  const balance=await call('getBalance',[wallet,opts])
-  const supply=mint?(await call('getTokenSupply',[mint,opts])).value.amount:null
+  const [balance,token,fees]=await Promise.all([call('getBalance',[wallet,opts]),
+    mint?call('getTokenSupply',[mint,opts]):null,readFees(call).catch(()=>null)])
+  const supply=token?.value.amount??null
   const batch=[],seen=new Set()
   let before,done=false
   // Work backwards until the last successful cursor. Resume even a long
@@ -108,6 +141,6 @@ export async function scan(mint,prior,call=rpc){
   }
   const newest=prior.pending?.newest||page[0]?.signature||cursor
   const all=new Map([...prior.receipts,...batch].map(x=>[x.signature,x]))
-  return {supply,balance:balance.value,slot:balance.context.slot,receipts:[...all.values()].sort((a,b)=>b.slot-a.slot),
+  return {fees,supply,balance:balance.value,slot:balance.context.slot,receipts:[...all.values()].sort((a,b)=>b.slot-a.slot),
     cursor:done?newest:cursor,pending:done?null:{before:page.at(-1).signature,newest}}
 }

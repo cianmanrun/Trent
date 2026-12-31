@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg?v=prod2">
 <link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css?v=prod2">
-<script type="module" src="./main.js?v=prod2"></script>
+<script type="module" src="./main.js?v=prod3"></script>
 </head>
 <body>
 <header>
@@ -100,6 +100,11 @@
   <a id="address" target="_blank" rel="noopener noreferrer" href="https://solscan.io/account/56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC">56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC</a>
   <p id="amount">Reading balance…</p>
   <p id="checked"></p>
+  <h3>Unclaimed fees</h3>
+  <p>Pump · <a id="pumpFees">—</a><br>PumpSwap · <a id="swapFees">—</a></p>
+  <p>These are the reserve wallet’s own fee vaults. Fees earned by a separate creator wallet stay there until transferred.</p>
+  <h3>Bought less locked</h3>
+  <p><span id="outstanding">—</span> tokens<br><small id="reserveRead"></small></p>
   <h3>Execution</h3>
   <p>Automatic purchases and locking are off. Deposits stay in the reserve until an authorized transaction is signed.</p>
   <p>Use the address link to inspect every transaction. No wallet connection is required.</p>

@@ -1,4 +1,4 @@
-import {scan} from './solana.js'
+import {scan,inventory,vaults} from './solana.js?v=3'
 import {readout} from './display.js?v=vfd1'
 import {setupDesk} from './desk.js?v=prod2'
 import {json,config,runtime,wallet,validKey,metrics,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js'
@@ -139,6 +139,16 @@ function apply(rows,nextPool,src){
   renderRows()
   select(alert?hit:events.find(b=>b.t===old))
 }
+function showBudget(){
+  const fees=book?.fees
+  $('pumpFees').textContent=fees?fmt(fees.pumpFees/1e9)+' SOL':'—'
+  $('swapFees').textContent=fees?fmt(fees.swapFees/1e9)+' WSOL':'—'
+  const outstanding=inventory(book)
+  $('outstanding').textContent=outstanding===null||!settings?.mint?'—':fmt(Number(outstanding)/10**settings.decimals)
+  $('reserveRead').textContent=book?.scannedAt?'Finalized · '+fullTime(book.scannedAt):'Waiting for a finalized read'
+}
+link($('pumpFees'),'https://solscan.io/account/'+vaults.curve)
+link($('swapFees'),'https://solscan.io/account/'+vaults.swap)
 async function balance(){
   try{
     const r=await json('https://solana-rpc.publicnode.com',{method:'POST',headers:{'content-type':'application/json'},
@@ -161,9 +171,14 @@ async function archive(cfg){
 }
 function setBook(a){
   book=a
+  showBudget()
   const before=receipts[0]?.signature
   receipts=a.receipts.filter(r=>validKey(r.signature,64)&&['Funding','Buyback','Lock','Claim'].includes(r.kind)&&Number.isSafeInteger(r.lamports)&&Number.isSafeInteger(r.t))
-  if(accountAt<a.scannedAt){account=a.balance;accountAt=a.scannedAt}
+  if(accountAt<a.scannedAt){
+    account=a.balance;accountAt=a.scannedAt
+    $('amount').textContent=fmt(account/1e9)+' SOL'
+    $('checked').textContent='Last read · '+fullTime(accountAt)
+  }
   supply=a.supply
   scanned=!a.pending
   renderReceipts();plot()
@@ -361,7 +376,7 @@ async function sync(direct=false){
   reading=false;unavailable=results.every(r=>r.status==='rejected');render()
 }
 $('rules').onclick=()=>$('about').showModal()
-$('reserve').onclick=()=>{$('fund').showModal();balance()}
+$('reserve').onclick=()=>{$('fund').showModal();showBudget();balance();readReserve()}
 $('events').onclick=()=>tab(false)
 $('chain').onclick=()=>tab(true)
 $('latest').onclick=()=>select(null)
@@ -386,4 +401,4 @@ window.addEventListener('offline',render)
 new ResizeObserver(plot).observe(chart)
 document.fonts.ready.then(plot)
 
-setInterval(()=>{if(ledger||settings?.mint)readReserve()},12000)
+setInterval(()=>{if(ledger||settings?.mint||$('fund').open)readReserve()},12000)

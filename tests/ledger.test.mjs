@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {wallet} from '../docs/market.js'
-import {receipt} from '../docs/solana.js'
+import {receipt,readFees,vaults,inventory} from '../docs/solana.js'
 const mint='So11111111111111111111111111111111111111112',sig='1'.repeat(64)
 const escrow='1'.repeat(32),dest='Destination'
 function encode(raw){
@@ -41,4 +41,35 @@ test('zero-revenue claim is an actual claim with zero SOL credited',()=>{
   assert.equal(r.lamports,0)
   t.transaction.message.accountKeys[0].signer=false
   assert.equal(receipt(t,null,sig),undefined)
+})
+
+test('reserve fees exclude rent and mismatched token owners',async()=>{
+  const info={owner:vaults.authority,mint,tokenAmount:{amount:'735'}}
+  const accounts=[{lamports:400,space:0,owner:escrow},
+    {owner:'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',data:{parsed:{info}}}]
+  const call=async m=>m==='getMultipleAccounts'?{context:{slot:100},value:accounts}:100
+  assert.deepEqual(await readFees(call),{slot:100,pumpFees:300,swapFees:735})
+  info.owner=wallet
+  await assert.rejects(readFees(call))
+})
+test('buyback reconciliation counts only locks and buys, suppresses an incomplete page',()=>{
+  const book={receipts:[{kind:'Buyback',amount:'800'},{kind:'Claim'},{kind:'Funding'},{kind:'Lock',amount:'550'}]}
+  assert.equal(inventory(book),250n)
+  assert.equal(inventory({...book,pending:{}}),null)
+})
+
+test('PumpSwap exact quote and Pump v3 use different account positions',()=>{
+  for(const [p,selector,idx] of [['pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA','c62e1552b4d9e870',1],
+    ['6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P','07051dc4f5176550',8]]){
+    const accounts=idx===1?[null,wallet,null,mint,mint]:[null,mint,mint]
+    accounts[idx]=wallet
+    const t=entry({programId:p,data:encode(Buffer.from(selector,'hex')),accounts})
+    t.meta.postTokenBalances[0].owner=wallet
+    t.meta.postTokenBalances[0].uiTokenAmount.amount='180'
+    const r=receipt(t,mint,sig)
+    assert.equal(r.amount,'60')
+    assert.equal(r.lamports,85)
+    accounts[idx]=escrow
+    assert.equal(receipt(t,mint,sig),undefined)
+  }
 })
