@@ -1,4 +1,4 @@
-import {config,json} from './market.js'
+import {config,json} from './market.js?v=split27'
 const head='https://pogzvrauvophhmeqxhsj.supabase.co/functions/v1/trent-head'
 export async function resolveHead(row,read=json){
   if(!row||typeof row.git_commit!=='string'||!/^[0-9a-f]{40}$/.test(row.git_commit)||

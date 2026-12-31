@@ -1,6 +1,6 @@
 import {reaction} from './lines.js'
 // Read-only data pipeline shared by Pages and the scheduled collector.
-export const wallet='56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC'
+export const wallet='2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r'
 export const runtime='https://raw.githubusercontent.com/cianmanrun/Trent/oracle/'
 const root='https://api.geckoterminal.com/api/v2/networks/solana'
 const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'

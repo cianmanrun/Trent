@@ -1,12 +1,12 @@
-import {watchLaunch} from './launch.js'
-import {scan,inventory,partner,rpc} from './solana.js?v=launch17'
-import {rewards} from './rewards.js?v=w1v15'
-import {combine,owners,subscribe,holding} from './tracking.js?v=launch17'
+import {watchLaunch} from './launch.js?v=split27'
+import {scan,inventory,rpc} from './solana.js?v=split27'
+import {rewards} from './rewards.js?v=split27'
+import {combine,owners,subscribe,holding} from './tracking.js?v=split27'
 import {readout} from './display.js?v=vfd1'
 import {watchBuys} from './reactions.js?v=act10'
 import {setupDesk} from './desk.js?v=act10'
-import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=9'
-import {transactionStats,sol,tokens} from './stats.js?v=ttmm20'
+import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=split27'
+import {transactionStats,sol,tokens} from './stats.js?v=split27'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
 let bought=watchBuys(now())
@@ -60,10 +60,10 @@ function tab(chain){
   if(chain&&settings&&(!book||now()-book.scannedAt>10))readReserve()
 }
 function renderReceipts(){
-  const claims=rewardBook?.creator===partner?(rewardBook.stats?.proofs||[])
+  const claims=rewardBook&&rewardBook.creator===settings?.tracking?.creator?(rewardBook.stats?.proofs||[])
     .filter(row=>validKey(row.signature,64)&&Number.isSafeInteger(row.t)&&/^[0-9]{1,20}$/.test(row.amount))
-    .map(row=>({signature:row.signature,slot:row.slot,t:row.t,kind:'Claim',owner:partner,lamports:row.amount})):[]
-  const lines=[...receipts.filter(r=>r.kind!=='Claim'),...claims].sort((a,b)=>b.slot-a.slot).filter(r=>!chosen||r.owner===owners[chosen-1]).map(r=>{
+    .map(row=>({signature:row.signature,slot:row.slot,t:row.t,kind:'Claim',owner:wallet,lamports:row.amount})):[]
+  const lines=[...receipts.filter(r=>r.kind!=='Claim'),...claims].sort((a,b)=>b.slot-a.slot).map(r=>{
     const dt=node('time',stamp(r.t))
     dt.title=fullTime(r.t)
     const el=node('div',undefined,'receipt')
@@ -73,12 +73,12 @@ function renderReceipts(){
     const cash=r.kind==='Burn'?'—':(r.lamports?direction:'')+sol(r.lamports)
     const coin=r.amount?tokens(r.amount,r.decimals):'—'
     const name=node('b',r.kind==='Funding'?'Deposit':r.kind)
-    name.append(node('small',r.owner===partner?'W2':'W1'))
+    name.append(node('small','Reserve'))
     el.append(name,node('span',cash,cash==='—'?'absent':''),
       node('span',coin,coin==='—'?'absent':''),dt,a)
     return el
   })
-  if(!lines.length)lines.push(node('strong',scanned?'No transactions yet':book?.pending?'Reading older transactions':'Syncing wallets…'),
+  if(!lines.length)lines.push(node('strong',scanned?'No transactions yet':book?.pending?'Reading older transactions':'Syncing reserve…'),
     node('p','Deposits, fee claims, buybacks and burns appear here once Solana confirms them. Each entry links to Solscan.'))
   $('receipts').replaceChildren(...lines)
 }
@@ -162,19 +162,19 @@ function apply(rows,nextPool,src){
   const keep=!changed&&(replaying||previous===data.at(-1).t)?events.find(b=>b.t===old):null
   select(alert?hit:keep,!!alert,!alert&&replaying)
 }
-let secondary=null,rewardBook=null,stopFeed=null,chosen=0
-let holdings=[null,null],known=[[],[]]
+let rewardBook=null,stopFeed=null
+let holdings=[null],known=[[]]
 const failures=new Set(),inflight=new Map()
-const label=i=>i?'W2':'W1'
+const label=()=>'Reserve'
 const formatQty=n=>n==null||!settings?.mint?'—':tokens(n,settings.decimals)
 const timeOf=t=>new Date(1000*t).toISOString().slice(11,19)
 function rowsFor(i){return receipts.filter(r=>r.owner===owners[i])}
 function refreshPanel(){
   const hasMint=!!settings?.mint
-  const complete=hasMint&&book&&!book.pending&&secondary&&!secondary.pending
-  const books=[book,secondary]
+  const complete=hasMint&&book&&!book.pending
+  const books=[book]
   const message=!hasMint?'Awaiting CA':failures.size?'Retrying · '+[...failures].join(', '):
-    !complete||holdings.includes(null)?'Syncing wallets':rewardBook?.syncing?'Syncing fees':
+    !complete||holdings.includes(null)?'Syncing reserve':rewardBook?.syncing?'Syncing fees':
     !rewardBook?'Checking fees':'Finalized · '+timeOf(Math.min(...books.map(x=>x.scannedAt),...holdings.map(x=>x.scannedAt),rewardBook.scannedAt))+' UTC'
   $('syncState').textContent=failures.size&&hasMint?'Retrying · last verified values':message
   $('syncState').title=message
@@ -209,11 +209,9 @@ function refreshPanel(){
         (r&&h?'History '+timeOf(r.scannedAt)+' · Balance '+timeOf(h.scannedAt)+' UTC':'Syncing')))
     return section
   }))
-  $('held1').textContent=formatQty(holdings[0]?.units)
-  $('held2').textContent=formatQty(holdings[1]?.units)
-  $('heldTotal').textContent=holdings.every(Boolean)?formatQty(BigInt(holdings[0].units)+BigInt(holdings[1].units)):'—'
-  const pending=books.map(inventory)
-  $('outstanding').textContent=pending.every(v=>v!=null)?formatQty(pending[0]+pending[1]):'—'
+  $('heldTotal').textContent=formatQty(holdings[0]?.units)
+  $('feeShare').textContent=settings?.tracking?.recipient===wallet&&settings.tracking.shareBps===10000?'100%':'—'
+  $('outstanding').textContent=$('pendingHeld').textContent=hasMint?formatQty(inventory(book)):'—'
   $('reserveRead').textContent=message
 }
 function showBudget(){
@@ -225,7 +223,7 @@ async function balance(){
     if(Number.isSafeInteger(r.value)){account=r.value;accountAt=now()}
   }catch{}
   $('amount').textContent=account==null?'Balance unavailable':fmt(account/1e9)+' SOL'
-  $('checked').textContent=accountAt?'W1 · '+fullTime(accountAt):'Check Solscan for the latest balance.'
+  $('checked').textContent=accountAt?'Reserve · '+fullTime(accountAt):'Check Solscan for the latest balance.'
   if(ledger)renderStats()
 }
 const phase=()=>Math.floor(now()/60)
@@ -245,19 +243,18 @@ function clean(a,index){
   return {...a,receipts:filtered}
 }
 function setBook(a,index){
-  const prev=index?secondary:book
+  const prev=book
   if(prev&&prev.scannedAt>a.scannedAt)return
-  if(index)secondary=clean(a,1)
-  else{
+  {
     book=clean(a,0)
     if(accountAt<=a.scannedAt){
       account=a.balance;accountAt=a.scannedAt
       $('amount').textContent=fmt(account/1e9)+' SOL'
-      $('checked').textContent='W1 · '+fullTime(accountAt)
+      $('checked').textContent='Reserve · '+fullTime(accountAt)
     }
   }
-  receipts=combine(book,secondary)
-  scanned=!!book&&!book.pending&&(!settings?.mint||!!secondary&&!secondary.pending)
+  receipts=combine(book)
+  scanned=!!book&&!book.pending
   renderReceipts();plot()
   if(ledger)renderStats()
   if(bought(receipts)){
@@ -271,18 +268,17 @@ async function archive(cfg){
   if(cfg!==settings||a.mint!==cfg.mint||a.wallet!==wallet||a.version!==1)return
   if(a.pool&&cfg.mint)apply(a.bars,a.pool,'Archive')
   if(a.scannedAt&&(!book||book.scannedAt<a.scannedAt))setBook(a,0)
-  if(cfg.mint&&a.secondary?.owner===partner&&(!secondary||secondary.scannedAt<a.secondary.scannedAt))setBook(a.secondary,1)
   if(cfg.mint&&a.rewards?.mint===cfg.mint&&a.rewards.creator===cfg.tracking?.creator&&(!rewardBook||a.rewards.scannedAt>rewardBook.scannedAt)){
     rewardBook=a.rewards
     renderReceipts()
   }
   for(const [i,h] of (a.holdings||[]).entries()){
-    if(h&&h.owner===owners[i]&&Array.isArray(h.accounts))known[i]=h.accounts
-    if(h&&h.owner===owners[i]&&(!holdings[i]||holdings[i].slot<h.slot))holdings[i]=h
+    if(i===0&&h&&h.owner===owners[i]&&Array.isArray(h.accounts))known[i]=h.accounts
+    if(i===0&&h&&h.owner===owners[i]&&(!holdings[i]||holdings[i].slot<h.slot))holdings[i]=h
   }
   refreshPanel()
 }
-async function readReserve(topics=[0,1,2]){
+async function readReserve(topics=[0,2]){
   const cfg=settings
   if(!cfg||document.hidden||!navigator.onLine)return
   async function read(name,load,accept){
@@ -300,11 +296,11 @@ async function readReserve(topics=[0,1,2]){
     }
   }
   const jobs=[]
-  for(const i of [0,1]){
+  for(const i of [0]){
     if(!topics.includes(i)||i&&!cfg.mint)continue
-    const prev=i?secondary:book
+    const prev=book
     jobs.push(read(label(i),()=>scan(cfg.mint,prev||{receipts:[]},rpc,owners[i]),r=>{
-      if((i?secondary:book)!==prev)return
+      if((book)!==prev)return
       setBook(r,i)
     }))
     if(cfg.mint)jobs.push(read(label(i)+' balance',()=>holding(cfg,owners[i],rpc,known[i]),r=>{
@@ -344,7 +340,7 @@ function install(cfg){
   if(cfg.mint)releaseChanged()
   if(changed){
     stopFeed?.()
-    holdings=[null,null];known=[[],[]];secondary=null;rewardBook=null;failures.clear();inflight.clear()
+    holdings=[null];known=[[]];rewardBook=null;failures.clear();inflight.clear()
     stopFeed=cfg.mint?subscribe(cfg,readReserve):null
     bought=watchBuys(now())
     data=[];events=[];all=[];receipts=[];pool=null;book=null;scanned=false;failed=false;lastCheck=0;liveStart=minute(now())
@@ -513,7 +509,7 @@ chart.onpointerleave=()=>{focus=null;plot()}
 chart.onclick=e=>{
   const b=point(e)
   if(!b)return
-  if(b.buyY?.some(y=>Math.abs(e.clientY-chart.getBoundingClientRect().top-y)<9)){tab(true);$('walletPick').firstElementChild.click();return}
+  if(b.buyY?.some(y=>Math.abs(e.clientY-chart.getBoundingClientRect().top-y)<9)){tab(true);$('receipts').scrollTop=0;return}
   if(!b.type){focus=b;plot();return}
   tab(false);select(b)
   const row=$('rows').querySelector('[aria-current=true]')
@@ -553,14 +549,6 @@ async function sync(direct=false){
   const results=await Promise.allSettled(jobs)
   reading=false;unavailable=results.every(r=>r.status==='rejected');render()
 }
-for(const [index,button] of Array.from($('walletPick').querySelectorAll('button')).entries()){
-  button.onclick=()=>{
-    chosen=index
-    for(const b of $('walletPick').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button))
-    renderReceipts()
-    $('receipts').scrollTop=0
-  }
-}
 $('rules').onclick=()=>$('about').showModal()
 $('reserve').onclick=()=>{$('fund').showModal();showBudget();balance();readReserve()}
 $('events').onclick=()=>tab(false)
@@ -589,7 +577,6 @@ setInterval(()=>{
   if(!settings?.mint||document.hidden)return
   const topics=[]
   if(book?.pending)topics.push(0)
-  if(secondary?.pending)topics.push(1)
   if(rewardBook?.syncing)topics.push(2)
   if(topics.length)readReserve(topics)
 },2200)

@@ -1,5 +1,5 @@
-import {validKey,wallet} from './market.js'
-export const partner='Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL'
+import {validKey,wallet} from './market.js?v=split27'
+export const partner='5L29HbKFEhonLjJeaw9r1WMNkSHA2qjvCCN24eUvZgPk'
 // Before $TTMM launch. Exclude older, unrelated operator history.
 export const startSlot=488089884
 export const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
@@ -123,9 +123,9 @@ export async function rpc(method,params=[]){
 }
 // Derived from this reserve, not the launcher's wallet. See ops/verify_vaults.py.
 export const vaults={
-  curve:'2oz9RPCPPJeaZnvNECh2be8ATxzPNeUoWLsf6crazVR4',
-  authority:'94SYY4trpNeMsoYkXZ27y76GJtD47wMAncHkswqwbq61',
-  swap:'5UhSF7g5v8X9HuKvhez8dNfQ8oXwztR5YE9HXdKFEYv6'
+  curve:'12aZmYKApq8cUsZXu1sGQaSaMkD8JAEx5RVema726Bhg',
+  authority:'8bjuMwUze3B5QujmukfnZeW5a1axLGrUWEh1bSowWsE6',
+  swap:'F5bZaZvuuUTpD8cSXn7TpvG6ZqiFKhEUUZGTAhFTnhcT'
 }
 export async function readFees(call=rpc){
   const {value:[curve,ata],context}=await call('getMultipleAccounts',[[vaults.curve,vaults.swap],{

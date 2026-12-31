@@ -24,7 +24,7 @@ class Operator(unittest.TestCase):
         self.mint=Keypair().pubkey()
         self.base=w.ata(self.user,self.mint,w.TOKEN22)
         self.cfg=dict(wallet=str(self.user),mint=str(self.mint),decimals=6,token_program=str(w.TOKEN22),
-                      tracking={'creator':str(w.W2)})
+                      tracking={'creator':str(w.sharing(self.mint)),'issuer':str(w.W2),'recipient':str(self.user),'shareBps':10000})
         self.j=w.Journal(':memory:',self.mint)
         self.addCleanup(self.j.db.close)
 
@@ -40,7 +40,7 @@ class Operator(unittest.TestCase):
         import time
         import w1_standby as stand
         # Module-level W1 is intentionally the actual public key in standby.
-        cfg=dict(self.cfg,curve=str(self.base),wallet=str(stand.W1),revision=10)
+        cfg=dict(self.cfg,curve=str(self.base),wallet=str(w.W1),revision=10)
         initial=dict(cfg,mint=None,revision=9)
         def encode(b):
             n=int.from_bytes(b,'big')
@@ -74,10 +74,10 @@ class Operator(unittest.TestCase):
         instruction['data']=data(b'TTMM')
         with tempfile.TemporaryDirectory() as root, patch.object(stand,'verify_release') as verify:
             stamp=time.time()
-            stand.announce(root,cfg)
+            with patch.object(stand,'W1',self.user):stand.announce(root,cfg)
             stop=threading.Event()
             def run(releases):
-                return stand.wait_for_mint(root,initial,stop,lambda s:None,stamp,time.monotonic()+3,call,iter(releases).__next__)
+                with patch.object(stand,'W1',self.user):return stand.wait_for_mint(root,initial,stop,lambda s:None,stamp,time.monotonic()+3,call,iter(releases).__next__)
             self.assertEqual(run([initial,cfg]),cfg)
             verify.assert_called_once_with(cfg,call)
             with self.assertRaises(w.Halt):
@@ -87,16 +87,16 @@ class Operator(unittest.TestCase):
                 run([initial,cfg])
             self.assertEqual(verify.call_count,1)
 
-    def test_automatic_funding_budget_tracks_w2_only(self):
+    def test_automatic_budget_tracks_rewards_only(self):
         session=w.Session(self.cfg,self.j,None,None,lambda:True,lambda *a:self.fail())
-        with patch.object(w,'funds',return_value=(900_000_000,0,False)), \
+        with patch.object(w,'claim_plan',return_value=[]),patch.object(w,'funds',return_value=(900_000_000,0,False)), \
              patch.object(w,'deposits',side_effect=[(0,None),(100_000_000,'a'),(100_000_000,'a'),(150_000_000,'b')]), \
              patch.object(w,'verify_release',return_value=(self.mint,w.TOKEN22,6)), \
              patch.object(w,'quote',side_effect=OSError) as quote:
             self.assertEqual(session.tick(),'awaiting funding')
             with self.assertRaises(OSError):session.tick()
-            quote.assert_called_with(self.mint,84_000_000)
-            self.j.stage('old','buy',100,84_000_000,1)
+            quote.assert_called_with(self.mint,100_000_000)
+            self.j.stage('old','buy',100,100_000_000,1)
             self.j.finish('old',5)
             self.j.stage('burn','burn',100,0,1)
             self.j.finish('burn',6)
@@ -106,14 +106,10 @@ class Operator(unittest.TestCase):
                 quote.assert_called_with(self.mint,50_000_000)
             self.assertEqual(quote.call_count,2)
 
-    def test_budget_and_batch(self):
-        self.assertEqual(w.choose(1_000_000_000,0,0,0,2_000_000_000,4),('buy',w.MAX))
-        self.assertEqual(w.choose(w.CUSHION+w.EXTRA+w.MIN-1,0,0,0,w.MAX,4)[1],0)
-        self.assertEqual(w.choose(w.MAX,0,0,3,w.MAX,4)[0],'waiting')
-        self.assertEqual(w.choose(w.MAX,100,0,0,w.MAX,4,w.BATCH-1)[0],'buy')
-        self.assertEqual(w.choose(w.MAX,100,0,0,w.MAX,4,w.BATCH)[0],'burn')
-        self.assertEqual(w.choose(w.MAX,100,w.MAX,0,w.MAX,4,1)[0],'burn')
-        self.assertEqual(w.choose(w.MAX,0,w.MAX,0,w.MAX,4)[0],'budget complete')
+    def test_budget_and_buffer(self):
+        self.assertEqual(w.budget(10**9,10**9,10**9),w.MAX)
+        self.assertEqual(w.budget(w.MIN+w.CUSHION+w.EXTRA-1,w.MAX,w.MAX),0)
+        self.assertEqual(w.budget(w.MAX,w.MIN-1,w.MAX),0)
 
     def test_reject_foreign_spend(self):
         self.assertEqual(w.checked_buy([self.order()],self.mint,w.TOKEN22,w.MIN)[1],123)
@@ -132,63 +128,88 @@ class Operator(unittest.TestCase):
         with self.assertRaises(w.Halt):
             w.Session(self.cfg,self.j,w.MIN,None,None)
 
-    def test_direct_funding_only(self):
-        accounts=[dict(pubkey=str(w.W2),signer=True),dict(pubkey=str(self.user),signer=False)]
-        info=dict(source=str(w.W2),destination=str(self.user),lamports=5000)
-        ix=dict(programId=str(w.SYS),parsed=dict(type='transfer',info=info))
-        tx=dict(transaction=dict(message=dict(accountKeys=accounts,instructions=[ix]),signatures=['deposit']),
-                meta=dict(err=None,preBalances=[20000,0],postBalances=[10000,5000]),slot=10)
-        def call(method,params):
-            if method=='getSignaturesForAddress':
-                return [] if params[1].get('until') else [dict(signature='deposit',slot=10,confirmationStatus='finalized',err=None)]
-            return tx
-        total,cursor=w.deposits(0,None,call)
-        self.assertEqual((total,cursor),(5000,'deposit'))
-        self.assertEqual(w.deposits(total,cursor,call),(5000,'deposit'))
-        info['source']=str(self.mint)
-        self.assertEqual(w.deposits(0,None,call)[0],0)
+    def test_distribution_only(self):
+        mint=self.mint
+        config,curve,*_=w.claim_keys(mint)
+        raw=(bytes.fromhex('e445a52e51cb9a1da537817004b3ca28')+bytes(8)+bytes(mint)+bytes(curve)+
+             bytes(config)+bytes(w.W2)+w.struct.pack('<I',1)+bytes(self.user)+w.struct.pack('<HQ',10000,8000000)+bytes(w.WSOL))
+        ix=dict(programId=str(w.PUMP),data='event')
+        tx=dict(meta=dict(err=None,preBalances=[0,100],postBalances=[0,7900100],
+                        innerInstructions=[dict(instructions=[ix])]),
+                transaction=dict(message=dict(accountKeys=[dict(pubkey=str(w.W2)),dict(pubkey=str(self.user))])))
+        with patch('w1_standby.decoded',return_value=raw):
+            self.assertEqual(w.payout(tx,mint),7900000)
+            self.assertEqual(w.payout(tx,w.W2),0)
+            tx['meta']['postBalances'][1]=90000100
+            self.assertEqual(w.payout(tx,mint),8000000)
+            ix['programId']=str(w.SYS)
+            self.assertEqual(w.payout(tx,mint),0)
+        tx['meta']['innerInstructions']=[]
+        self.assertEqual(w.payout(tx,mint),0)
 
-    def test_extra_funder_counted_only_as_funding(self):
-        extra=str(Keypair().pubkey())
-        unknown=str(Keypair().pubkey())
-        with tempfile.TemporaryDirectory() as root:
-            self.assertEqual(w.funding_sources(root),(str(w.W2),))
-            local=Path(root)/'w1-extra-funder.txt'
-            local.write_text(extra,encoding='ascii')
-            sources=w.funding_sources(root)
-            local.write_text(unknown,encoding='ascii')
-            self.assertEqual(sources,(str(w.W2),extra))
-            local.write_text(str(self.user),encoding='ascii')
-            with self.assertRaises(w.Halt):
-                w.funding_sources(root)
-        rows=[]
-        txs={}
-        def add(sig,src,amount,sign=True):
-            rows.insert(0,dict(signature=sig,err=None,slot=10,confirmationStatus='finalized'))
-            info=dict(source=src,destination=str(self.user),lamports=amount)
-            ix=dict(programId=str(w.SYS),parsed=dict(type='transfer',info=info))
-            keys=[dict(pubkey=src,signer=sign),dict(pubkey=str(self.user),signer=False)]
-            txs[sig]=dict(slot=10,transaction=dict(signatures=[sig],message=dict(accountKeys=keys,instructions=[ix])),
-                          meta=dict(err=None,preBalances=[amount,0],postBalances=[0,amount]))
-        def call(method,params):
-            if method=='getSignaturesForAddress':
-                return rows
-            return txs[params[0]]
-        add('one',extra,299988640)
-        self.assertEqual(w.deposits(0,None,call)[0],0)
-        first,cursor=w.deposits(0,None,call,sources)
-        self.assertEqual(first,299988640)
-        self.assertEqual(w.budget(first,first,w.MAX),283988640)
-        add('two',extra,7000000)
-        add('three',str(w.W2),4000000)
-        add('unknown',unknown,5000000)
-        add('unsigned',extra,5000000,False)
-        rows.append(rows[0])
-        self.assertEqual(w.deposits(first,cursor,call,sources)[0],310988640)
-        self.assertEqual(w.deposits(0,None,call,sources)[0],310988640)
-        self.cfg['tracking']['creator']=extra
-        with self.assertRaises(w.Halt):
-            w.Session(self.cfg,self.j,None,None,None,sources=sources)
+    def test_claim_cycle(self):
+        from w1_standby import ALPHABET
+        config,curve,pool,vault,auth,wrapped=w.claim_keys(self.mint)
+        split=(bytes.fromhex('d84a0900388c5d4b000101')+bytes(self.mint)+bytes(w.W2)
+               +bytes([1])+w.struct.pack('<I',1)+bytes(self.user)+w.struct.pack('<H',10000))
+        raw=bytearray(133)
+        raw[:8]=bytes.fromhex('17b7f83760d8ac60')
+        raw[49:81]=bytes(config)
+        def account(owner,data):return dict(owner=str(owner),data=[base64.b64encode(data).decode()])
+        def state(*args):return dict(value=[account(w.FEES,split),account(w.PUMP,raw),None,None,None])
+        self.assertEqual(w.claim_plan(self.mint,state),[])
+        raw[125:133]=w.struct.pack('<Q',10_000_000)
+        ixs=w.claim_plan(self.mint,state)
+        self.assertEqual(len(ixs),2)
+        self.assertEqual(ixs[-1].accounts[-1].pubkey,self.user)
+        pay=bytes.fromhex('e445a52e51cb9a1da537817004b3ca28')+bytes(8)+bytes(self.mint)+bytes(curve)+bytes(config)+bytes(w.W2)+split[76:]+w.struct.pack('<Q',10000000)+bytes(w.WSOL)
+        num=int.from_bytes(pay,'big')
+        encoded=''
+        while num:
+            num,n=divmod(num,58)
+            encoded=ALPHABET[n]+encoded
+        sent=[]
+        def call(m,p):
+            if m=='getLatestBlockhash':return dict(value=dict(blockhash=str(w.Hash.default()),lastValidBlockHeight=200))
+            if m=='getMultipleAccounts':
+                if len(p[0])==5:return state()
+                return dict(context=dict(slot=2),value=[dict(lamports=20_000_000),None])
+            if m=='simulateTransaction':
+                return dict(value=dict(err=None,accounts=[dict(lamports=29995000),None]))
+            if m=='sendTransaction':
+                tx=w.VersionedTransaction.from_bytes(base64.b64decode(p[0]))
+                self.assertEqual(tx.verify_with_results(),[True])
+                sent.append(str(tx.signatures[0]))
+                return sent[0]
+            if m=='getSignatureStatuses':return dict(value=[dict(confirmationStatus='finalized',err=None,slot=3)])
+            if m=='getSignaturesForAddress':
+                if not sent or p[1].get('until')==sent[0]:return []
+                return [dict(signature=sent[0],confirmationStatus='finalized',err=None,slot=3)]
+            if m=='getTransaction':
+                return dict(transaction=dict(signatures=sent,message=dict(accountKeys=[dict(pubkey=str(self.user),signer=True)])),
+                    slot=3,meta=dict(err=None,preBalances=[20000000],postBalances=[29995000],preTokenBalances=[],postTokenBalances=[],
+                    innerInstructions=[dict(instructions=[dict(programId=str(w.PUMP),data=encoded)])]))
+            raise AssertionError(m)
+        with patch.object(w,'verify_release',return_value=(self.mint,w.TOKEN22,6)),patch.object(w,'funds',return_value=(20000000,0,False)):
+            session=w.Session(self.cfg,self.j,None,lambda msg:w.VersionedTransaction(msg,[self.pair]),lambda:True,call)
+            self.assertTrue(session.tick().startswith('Submitted claim'))
+            self.assertTrue(session.tick().startswith('Finalized claim'))
+            total,cursor=w.deposits(0,None,call,self.mint)
+            self.assertEqual(total,9995000)
+            self.assertEqual(w.deposits(total,cursor,call,self.mint),(total,cursor))
+            self.assertEqual(len(sent),1)
+        self.assertIsNone(w.preflight(ixs,self.mint,w.TOKEN22,0,0,lambda m,p:dict(value=dict(err='failed')) if m=='simulateTransaction' else call(m,p),claim=True))
+
+    def test_sharing_scope(self):
+        b=bytearray(bytes.fromhex('d84a0900388c5d4b000101')+bytes(self.mint)+bytes(w.W2)
+                    +bytes([1])+w.struct.pack('<I',1)+bytes(self.user)+w.struct.pack('<H',10000))
+        def acc():return dict(owner=str(w.FEES),data=[base64.b64encode(b).decode()])
+        w.check_split(self.mint,acc())
+        for index in (0,10,11,75,76,80,112):
+            b[index]^=1
+            with self.assertRaises(w.Halt):w.check_split(self.mint,acc())
+            b[index]^=1
+        with self.assertRaises(w.Halt):w.check_split(self.mint,dict(acc(),owner=str(w.SYS)))
 
     def test_declined_or_mismatched_approval(self):
         with patch.object(w,'verify_release',return_value=(self.mint,w.TOKEN22,6)), \

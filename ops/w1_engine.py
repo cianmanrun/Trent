@@ -16,8 +16,8 @@ from solders.transaction import VersionedTransaction
 from solders.signature import Signature
 
 P = Pubkey.from_string
-W1 = P('56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC')
-W2 = P('Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL')
+W1 = P('2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r')
+W2 = P('5L29HbKFEhonLjJeaw9r1WMNkSHA2qjvCCN24eUvZgPk')
 PUMP = P('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P')
 SWAP = P('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA')
 SPL = P('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA')
@@ -70,19 +70,130 @@ def ata(owner,mint,program):
     return pda(ATA,owner,program,mint)
 
 
+FEES=P('pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ')
+
+
+def sharing(mint):
+    return pda(FEES,b'sharing-config',mint)
+
+
+def payout_scope(cfg):
+    t=cfg['tracking']
+    return (t.get('creator')==str(sharing(P(cfg['mint']))) and t.get('issuer')==str(W2)
+            and t.get('recipient')==str(W1) and t.get('shareBps')==10000)
+
+
+def check_split(mint,account):
+    require(account and account['owner']==str(FEES),'Missing Pump fee sharing account')
+    data=base64.b64decode(account['data'][0])
+    require(len(data)>=114 and data[:8].hex()=='d84a0900388c5d4b' and data[10]==1
+            and data[11:43]==bytes(mint) and data[75]==1 and data[76:80]==struct.pack('<I',1)
+            and data[80:112]==bytes(W1) and data[112:114]==struct.pack('<H',10000),
+            'Expected active, locked 100% Pump allocation to the TTMM reserve')
+
+
 def verify_release(cfg, call=rpc):
     require(cfg.get('mint') and cfg['wallet']==str(W1),'No active TTMM release')
     require(call('getGenesisHash')==GENESIS,'Wrong network')
     mint = P(cfg['mint'])
     curve = pda(PUMP,b'bonding-curve',mint)
     require(str(curve)==cfg['curve'] and mint not in (WSOL,W1,SYS),'Wrong curve or mint')
-    m,c = call('getMultipleAccounts',[[str(mint),str(curve)],dict(FINAL,encoding='base64')])['value']
+    require(payout_scope(cfg),'Unexpected recipient, issuer or split')
+    m,c,split = call('getMultipleAccounts',[[str(mint),str(curve),str(sharing(mint))],dict(FINAL,encoding='base64')])['value']
+    check_split(mint,split)
     require(m and c and c['owner']==str(PUMP) and P(m['owner']) in (SPL,TOKEN22),'Mint not finalized')
     raw,data = [base64.b64decode(x['data'][0]) for x in (m,c)]
     require(len(raw)>=82 and raw[45]==1 and raw[44]==cfg['decimals'] and int.from_bytes(raw[36:44],'little')>0,'Invalid supply')
     require(len(data)>=115 and data[:8].hex()=='17b7f83760d8ac60' and data[49:81]==bytes(P(cfg['tracking']['creator'])),'Unexpected creator')
     require(data[83:115] in (bytes(WSOL),bytes(SYS)),'Only SOL pairs supported')
     return mint, P(m['owner']), raw[44]
+
+
+def claim_keys(mint):
+    config=sharing(mint)
+    curve=pda(PUMP,b'bonding-curve',mint)
+    pool=pda(SWAP,b'pool',bytes(2),pda(PUMP,b'pool-authority',mint),mint,WSOL)
+    vault=pda(PUMP,b'creator-vault',config)
+    authority=pda(SWAP,b'creator_vault',config)
+    return config,curve,pool,vault,authority,ata(authority,WSOL,SPL)
+
+
+def claim_instructions(mint,curve_due,pool_due,move):
+    # All account metas derived locally, no external transaction payload.
+    config,curve,pool,vault,auth,wrapped=claim_keys(mint)
+    def event(pid):return pda(pid,b'__event_authority')
+    def ix(pid,code,keys,writable,sign=False):
+        return Instruction(pid,bytes.fromhex(code),[AccountMeta(k,sign and i==0,i in writable)
+                                                  for i,k in enumerate(keys)])
+    sweep='20f6bf3408c949ba'
+    ixs=[]
+    if curve_due:
+        ixs.append(ix(PUMP,sweep,[W1,pda(PUMP,b'global'),mint,WSOL,SPL,ATA,SYS,curve,
+            ata(curve,WSOL,SPL),vault,ata(vault,WSOL,SPL),event(PUMP),PUMP],{0,7,8,9,10},True))
+    if pool_due:
+        ixs.append(ix(SWAP,sweep,[W1,pda(SWAP,b'global_config'),pool,WSOL,SPL,ata(pool,WSOL,SPL),
+            auth,wrapped,SYS,ATA,event(SWAP),SWAP],{0,2,5,7},True))
+    if move or pool_due:
+        ixs.append(ix(SWAP,'8b348655e4e56cf1',[WSOL,SPL,SYS,ATA,config,auth,wrapped,vault,
+            event(SWAP),SWAP],{5,6,7}))
+    ixs.append(ix(PUMP,'a572670079cef751',[mint,curve,config,vault,SYS,event(PUMP),PUMP,W1],{3,7}))
+    return ixs
+
+
+def claim_plan(mint,call):
+    config,curve,pool,vault,auth,wrapped=claim_keys(mint)
+    keys=[str(x) for x in (config,curve,pool,vault,wrapped)]
+    split,c,p,v,a=call('getMultipleAccounts',[keys,dict(FINAL,encoding='base64')])['value']
+    check_split(mint,split)
+    def raw(acc,owner):
+        require(acc and acc['owner']==str(owner),'Wrong fee account owner')
+        return base64.b64decode(acc['data'][0])
+    def amount(data,pos):return struct.unpack_from('<Q',data,pos)[0]
+    b=raw(c,PUMP)
+    require(len(b)>=133 and b[:8].hex()=='17b7f83760d8ac60' and b[49:81]==bytes(config)
+            and b[83:115] in (bytes(WSOL),bytes(SYS)) and not b[124],'Unsupported Pump fee mode')
+    curve_due=amount(b,125)
+    pool_due=0
+    if p:
+        b=raw(p,SWAP)
+        require(len(b)>=287 and b[:8].hex()=='f19a6d0411b16dbc' and b[43:107]==bytes(mint)+bytes(WSOL)
+                and b[211:243]==bytes(config) and not b[270],'Unsupported PumpSwap fee mode')
+        pool_due=amount(b,279)
+    due=curve_due+pool_due
+    if a and p and a['owner']==str(SPL):
+        b=raw(a,SPL)
+        require(len(b)>=165 and b[:64]==bytes(WSOL)+bytes(auth),'Wrong WSOL fee vault')
+        due+=amount(b,64)
+    if v:
+        require(v['owner'] in (str(SYS),str(PUMP)),'Invalid native vault')
+        due+=v['lamports']
+    if due<MIN:
+        return []
+    return claim_instructions(mint,curve_due,pool_due,bool(p and a and a['owner']==str(SPL)))
+
+
+def payout(tx,mint):
+    # Count only a native Pump distribution CPI event for this exact split,
+    # capped by the reserve balance increase. Anyone can trigger distribution.
+    from w1_standby import decoded
+    meta=tx['meta']
+    msg=tx['transaction']['message']
+    idx=next((i for i,k in enumerate(msg['accountKeys']) if k['pubkey']==str(W1)),None)
+    if idx is None or meta['err'] is not None:return 0
+    delta=meta['postBalances'][idx]-meta['preBalances'][idx]
+    if delta<=0:return 0
+    config,curve,_,vault,_,_=claim_keys(mint)
+    total=0
+    for group in meta.get('innerInstructions') or []:
+        for ix in group['instructions']:
+            if ix['programId']!=str(PUMP):continue
+            b=decoded(ix.get('data',''))
+            if (len(b)>=198 and b[:16].hex()=='e445a52e51cb9a1da537817004b3ca28'
+                and b[24:120]==bytes(mint)+bytes(curve)+bytes(config)
+                and b[152:190]==struct.pack('<I',1)+bytes(W1)+struct.pack('<H',10000)
+                and b[198:230] in (b'',bytes(WSOL),bytes(SYS))):
+                total+=struct.unpack_from('<Q',b,190)[0]
+    return min(total,delta)
 
 
 def quote(mint,limit):
@@ -175,7 +286,7 @@ def budget(balance,remaining,ceiling):
     return n if n>=MIN else 0
 
 
-def preflight(ixs,mint,program,units,limit,call=rpc,held=0):
+def preflight(ixs,mint,program,units,limit,call=rpc,held=0,claim=False):
     validity = call('getLatestBlockhash',[FINAL])['value']
     msg = MessageV0.try_compile(W1,ixs,[],Hash.from_string(validity['blockhash']))
     require(msg.header.num_required_signatures==1 and msg.account_keys[0]==W1 and not msg.address_table_lookups,'Invalid message')
@@ -188,6 +299,12 @@ def preflight(ixs,mint,program,units,limit,call=rpc,held=0):
     opts=dict(FINAL,encoding='base64',sigVerify=False,minContextSlot=before['context']['slot'],
               accounts={'encoding':'base64','addresses':addresses})
     dry = call('simulateTransaction',[base64.b64encode(bytes(tx)).decode(),opts])['value']
+    if claim:
+        if dry['err'] is not None:return None
+        after,out=dry['accounts']
+        require(account_units(out,mint,program)==held,'Unexpected claim inventory change')
+        if after['lamports']-user['lamports']<MIN:return None
+        return msg,validity['lastValidBlockHeight']
     require(dry['err'] is None,'Simulation failed. No transaction sent.')
     after,out=dry['accounts']
     debit=user['lamports']-after['lamports']
@@ -210,7 +327,7 @@ class Journal:
         self.mint=str(mint)
 
     def stage(self,sig,kind,units,ceiling,height):
-        require(kind in ('buy','burn') and type(units) is int and units>0,'Not a W1 action')
+        require(kind in ('buy','burn','claim') and type(units) is int and (units==0 if kind=='claim' else units>0),'Not a W1 action')
         with self.db:
             self.db.execute('INSERT INTO tx VALUES (?,?,?,?,?,?,?,NULL,NULL)',
                             (sig,self.mint,kind,str(units),ceiling,height,int(time.time())))
@@ -257,9 +374,11 @@ class Journal:
                        if t.get('owner')==str(W1) and t['mint']==self.mint)
         delta=balance('postTokenBalances')-balance('preTokenBalances')
         debit=meta['preBalances'][0]-meta['postBalances'][0]
-        require(delta==int(units)*dict(buy=1,burn=-1)[kind],'Unmatched inventory: '+sig)
+        require(delta==int(units)*dict(buy=1,burn=-1,claim=0)[kind],'Unmatched inventory: '+sig)
         if kind=='buy':
             require(0<debit<=limit+EXTRA,'Unexpected confirmed cost')
+        elif kind=='claim':
+            require(debit<0 and payout(tx,P(self.mint))>0,'Unverified distribution. Inspect '+sig)
         elif kind=='burn':
             require(0<debit<=FEE and len(msg['instructions'])==1 and
                     msg['instructions'][0]['parsed']['type']=='burnChecked','Unexpected burn receipt')
@@ -269,65 +388,8 @@ class Journal:
         return 'Finalized '+kind+' '+sig
 
 
-BATCH = 250_000_000
-
-
-def marked_value(mint,units,call=rpc):
-    curve=pda(PUMP,b'bonding-curve',mint)
-    result=call('getAccountInfo',[str(curve),dict(FINAL,encoding='base64')])['value']
-    require(result and result['owner']==str(PUMP),'No price yet')
-    data=base64.b64decode(result['data'][0])
-    require(data[:8].hex()=='17b7f83760d8ac60','Bad curve')
-    if not data[48]:
-        base,price=struct.unpack_from('<QQ',data,8)
-    else:
-        pool=pda(SWAP,b'pool',bytes(2),pda(PUMP,b'pool-authority',mint),mint,WSOL)
-        result=call('getAccountInfo',[str(pool),dict(FINAL,encoding='base64')])['value']
-        if not result:
-            raise OSError('Waiting for canonical pool')
-        raw=base64.b64decode(result['data'][0])
-        require(result['owner']==str(SWAP) and raw[:8].hex()=='f19a6d0411b16dbc' and
-                raw[43:107]==bytes(mint)+bytes(WSOL),'Wrong pool')
-        keys=[str(Pubkey.from_bytes(raw[k:k+32])) for k in [139,171]]
-        sides=call('getMultipleAccounts',[keys,dict(FINAL,encoding='base64')])['value']
-        amounts=[]
-        for asset,acc in zip((mint,WSOL),sides):
-            b=base64.b64decode(acc['data'][0])
-            require(acc['owner'] in (str(SPL),str(TOKEN22)) and b[:64]==bytes(asset)+bytes(pool),'Wrong pool vault')
-            amounts.append(int.from_bytes(b[64:72],'little'))
-        base,price=amounts
-        # PumpSwap pool virtual quote reserves are signed i128 after the two mode flags.
-        if len(raw)>=261:
-            price+=int.from_bytes(raw[245:261],'little',signed=True)
-    require(base>0 and price>0,'Empty pool')
-    return units*price//base
-
-
-def choose(balance,pending,used,last,cap,now,value=0):
-    if pending and (value>=BATCH or cap-used<MIN):
-        return ('burn',0) if balance>=FEE else ('need burn fee',0)
-    if cap-used<MIN:
-        return 'budget complete',0
-    if now-last<GAP:
-        return 'waiting',0
-    limit=budget(balance,cap-used,MAX)
-    return ('buy',limit) if limit else ('awaiting funding',0)
-
-
-def funding_sources(root):
-    """Read one optional public address at console startup. Never follow a remote list."""
-    path=Path(root)/'w1-extra-funder.txt'
-    if not path.exists():
-        return (str(W2),)
-    extra=P(path.read_text('ascii').strip())
-    require(extra not in (W1,W2,SYS) and extra.is_on_curve(),'Invalid extra funding wallet')
-    return (str(W2),str(extra))
-
-
-def deposits(total,cursor,call=rpc,sources=None):
-    # Only allow direct transfers signed by a locally approved source.
-    allowed=frozenset(sources if sources is not None else (str(W2),))
-    require(str(W2) in allowed and str(W1) not in allowed and len(allowed)<=2,'Invalid funding scope')
+def deposits(total,cursor,call,mint):
+    # Receipt-based funding also covers third-party distributions.
     seen=set()
     head=None
     before=None
@@ -356,28 +418,7 @@ def deposits(total,cursor,call=rpc,sources=None):
                 raise OSError('Missing funding history')
             require(tx['transaction']['signatures'][0]==sig and tx['slot']==row['slot'] and
                     tx['meta']['err'] is None,'Funding receipt mismatch')
-            msg=tx['transaction']['message']
-            signers={a['pubkey'] for a in msg['accountKeys'] if a['signer']}
-            if not signers.intersection(allowed):
-                continue
-            index=next((i for i,a in enumerate(msg['accountKeys']) if a['pubkey']==str(W1) and not a['signer']),None)
-            if index is None:
-                continue
-            amount=0
-            direct=0
-            for ix in msg['instructions']:
-                if ix['programId']!=str(SYS) or ix.get('parsed',{}).get('type')!='transfer':
-                    continue
-                info=ix['parsed']['info']
-                if info['destination']!=str(W1):
-                    continue
-                n=info['lamports']
-                require(type(n) is int and 0<=n<2**64,'Invalid transfer amount')
-                direct+=n
-                if info['source'] in allowed and info['source'] in signers:
-                    amount+=n
-            if amount>0 and tx['meta']['postBalances'][index]-tx['meta']['preBalances'][index]==direct:
-                total+=amount
+            total+=payout(tx,mint)
         if len(rows)<50:
             return total,head
         before=rows[-1]['signature']
@@ -385,7 +426,7 @@ def deposits(total,cursor,call=rpc,sources=None):
 
 
 class Session:
-    def __init__(self,cfg,journal,cap,authorize,active,call=rpc,*,sources=None):
+    def __init__(self,cfg,journal,cap,authorize,active,call=rpc):
         self.cfg=cfg
         self.journal=journal
         self.cap=cap
@@ -395,8 +436,8 @@ class Session:
         require(journal.mint==cfg['mint'] and cfg['wallet']==str(W1),'Unexpected release')
         require(cap is None or (type(cap)==int and MIN<=cap<=2**53-1),'Invalid approved cumulative ceiling')
         self.expires=time.monotonic()+86400
-        require(cfg['tracking']['creator']==str(W2),'Creator mismatch. Expected W2.')
-        self.sources=tuple(sources) if sources is not None else (str(W2),)
+        require(payout_scope(cfg),'Expected TTMM allocation')
+        self.next_claim=0
         self.deposit_cursor=None
         self.deposits=0
 
@@ -414,26 +455,23 @@ class Session:
         decimals=self.cfg['decimals']
         balance,held,wrapped=funds(mint,program,self.call)
         require(held==pending,'W1 contains unmatched tokens. Review before trading.')
-        open_budget=self.cap is None or self.cap-used>=MIN
-        value=marked_value(mint,pending,self.call) if pending and open_budget else 0
-        if balance>=CUSHION+EXTRA+MIN and value<BATCH and open_budget:
-            self.deposits,self.deposit_cursor=deposits(self.deposits,self.deposit_cursor,self.call,self.sources)
-        # An unrelated transfer can never enlarge the approved allowance. Reserve headroom
-        # once against the smaller of verified unspent funding and actual balance.
-        available=min(balance,max(0,self.deposits-used))
-        # A deposit-funded session waits for the next transfer, even after the
-        # current allowance is depleted. Never interpret a missing cap as infinity.
-        cap=self.cap if self.cap is not None else used+max(MIN,available)
-        kind,limit=choose(available,pending,used,last,cap,int(time.time()),value)
-        if pending and value>=BATCH and balance>=FEE:
-            kind,limit='burn',0
-        if kind=='burn' and balance<FEE:
-            return 'need burn fee'
-        units=pending if kind=='burn' else 0
-        if kind in ('waiting','budget complete','need burn fee'):
-            return kind
-        if kind=='awaiting funding':
-            return kind
+        if pending:
+            if balance<FEE:return 'need burn fee'
+            kind,units,limit='burn',pending,0
+        else:
+            if self.cap is not None and self.cap-used<MIN:return 'budget complete'
+            if balance<FEE:return 'need claim fee'
+            if time.time()-last<GAP:return 'waiting'
+            self.deposits,self.deposit_cursor=deposits(self.deposits,self.deposit_cursor,self.call,mint)
+            allowance=min(self.deposits,self.cap) if self.cap is not None else self.deposits
+            limit=budget(balance,allowance-used,MAX)
+            if not limit:
+                if time.monotonic()<self.next_claim:return 'awaiting funding'
+                ixs=claim_plan(mint,self.call)
+                if not ixs:return 'awaiting funding'
+                kind,units='claim',0
+            else:
+                kind='buy'
         require(verify_release(self.cfg,self.call)==(mint,program,decimals),'Changed token program')
         if kind=='burn':
             ixs=checked_burn(mint,program,decimals,units)
@@ -441,7 +479,11 @@ class Session:
             require(not wrapped,'W1 has a pre-existing WSOL account. Review before trading.')
             raw=quote(mint,limit)
             ixs,units=checked_buy(raw,mint,program,limit)
-        msg,height=preflight(ixs,mint,program,units,limit,self.call,held=held)
+        plan=preflight(ixs,mint,program,units,limit,self.call,held=held,claim=kind=='claim')
+        if plan is None:
+            self.next_claim=time.monotonic()+20
+            return 'Claim simulation below minimum or rejected. No transaction sent. Retrying.'
+        msg,height=plan
         self.alive()
         signed=self.authorize(msg)
         require(isinstance(signed,VersionedTransaction) and bytes(signed.message)==bytes(msg)

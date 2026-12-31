@@ -9,19 +9,19 @@ const mint='7LpRAe2eSVZeEtJkFJafofWxBL6w5Jt8ZqSLKey8pump'
 const cfg={mint,curve:wallet,decimals:6,tracking:{pool:partner,creator:wallet,curveVault:wallet,swapVault:partner}}
 const sig='1'.repeat(64)
 const genesis='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
-test('both sources retain separate actions, omit W2 unrelated cash and deduplicate repeated signatures',()=>{
+test('only reserve receipts count, repeated signatures are deduplicated',()=>{
   const w1={kind:'Buyback',slot:1,signature:sig,owner:wallet}
   const w2={kind:'Burn',slot:2,signature:'2',owner:partner}
   const rows=combine({receipts:[w1,w1]},{receipts:[w1,w2,w2,{kind:'Funding',signature:'3'}]})
-  assert.deepEqual(rows,[w2,w1])
-  assert.deepEqual(owners,[wallet,'Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL'])
+  assert.deepEqual(rows,[w1])
+  assert.deepEqual(owners,[wallet])
 })
 test('held includes all matching accounts including transfers and never guesses from receipts',async()=>{
   const row=(pubkey,owner,amount)=>({pubkey,account:{data:{parsed:{info:{owner,mint,tokenAmount:{amount,decimals:6}}}}}})
-  const read=async()=>({context:{slot:77},value:[row('a',partner,'55000'),row('b',partner,'50001')]})
-  assert.equal((await holding(cfg,partner,read)).units,'105001')
-  await assert.rejects(holding(cfg,wallet,read),/mismatch/)
-  await assert.rejects(holding(cfg,partner,async()=>{throw Error('timeout')}),/timeout/)
+  const read=async()=>({context:{slot:77},value:[row('a',wallet,'55000'),row('b',wallet,'50001')]})
+  assert.equal((await holding(cfg,wallet,read)).units,'105001')
+  await assert.rejects(holding(cfg,partner,read),/Invalid position/)
+  await assert.rejects(holding(cfg,wallet,async()=>{throw Error('timeout')}),/timeout/)
 })
 test('second wallet catches routed Pump buys, respects start slot and only advances on success',async()=>{
   const entry={slot:startSlot+2,signature:sig,confirmationStatus:'finalized'}
@@ -43,7 +43,7 @@ test('second wallet catches routed Pump buys, respects start slot and only advan
   assert.equal(r.cursor,sig)
   const initial={...r.receipts[0],signature:launchSignature}
   assert.equal(inventory({receipts:[initial]}),0n)
-  assert.deepEqual(combine(null,{receipts:[initial,...r.receipts]}),r.receipts)
+  assert.deepEqual(combine(null,{receipts:[initial,...r.receipts]}),[])
   const create={programId:pump,accounts:[mint]}
   tx.transaction.message.instructions.push(create)
   for(const id of ['181ec828051c0777','d6904cec5f8b31b4']){
@@ -91,4 +91,26 @@ test('live fee snapshot reads both unswept accounts and rejects authority change
   assert.equal(r.stats.earned,'331');assert.equal(r.stats.unclaimed,'331')
   put(a,49,partner)
   await assert.rejects(rewards(cfg,{},call),/changed/)
+})
+
+test('TTMM distribution requires the one recipient and counts the Pump payout only once',()=>{
+  const split={...cfg,tracking:{...cfg.tracking,recipient:wallet}}
+  const buf=Buffer.alloc(230)
+  buf.write('e445a52e51cb9a1da537817004b3ca28',0,'hex')
+  put(buf,24,mint);put(buf,56,cfg.curve);put(buf,88,cfg.tracking.creator)
+  buf.writeUInt32LE(1,152);put(buf,156,wallet);buf.writeUInt16LE(10000,188)
+  buf.writeBigUInt64LE(31000000n,190);put(buf,198,wsol)
+  const dist={programId:pump,data:encode(Buffer.from('a572670079cef751','hex')),
+    accounts:[mint,cfg.curve,cfg.tracking.creator,cfg.tracking.curveVault]}
+  const ev={programId:pump,data:encode(buf)}
+  const tx={transaction:{message:{instructions:[dist]}},meta:{err:null,innerInstructions:[{index:0,instructions:[ev]}]}}
+  const payout=feeEvents(tx,split)
+  assert.deepEqual(payout,[['distributed','31000000']])
+  const result=totals([{events:[['curve','31000000'],...payout],signature:sig,slot:3}],22n)
+  assert.equal(result.proofs.length,1)
+  assert.equal(result.claimed,'31000000')
+  assert.equal(result.unclaimed,'22')
+  buf.writeUInt16LE(5000,188)
+  ev.data=encode(buf)
+  assert.throws(()=>feeEvents(tx,split),/payout scope/)
 })

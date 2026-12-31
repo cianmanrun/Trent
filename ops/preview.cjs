@@ -30,10 +30,9 @@ async function buy(mint,user,limit){
   const ixs=await PUMP_SDK.buyInstructions({...state,global,mint,user,amount,tokenProgram,solAmount:budget,slippage:1})
   return {route:'Pump',ixs}
 }
-async function claim(user){
-  const fees=await online.getCreatorVaultBalanceBothPrograms(user)
-  if(fees.isZero())return {route:'Claim',ixs:[]}
-  return {route:'Claim',ixs:await online.collectCoinCreatorFeeInstructions(user,user)}
+async function claim(user,mint){
+  const {instructions}=await online.buildDistributeCreatorFeesInstructions(mint,{payer:user})
+  return {route:'Pump fee distribution',ixs:instructions}
 }
 async function preview(action,user){
   const {route,ixs}=action
@@ -63,12 +62,14 @@ async function run(){
     pinned=cfg.mint
     const mint=new PublicKey(cfg.mint)
     do{book=await scan(cfg.mint,book)}while(book.pending)
-    if(!book.fees)throw Error('Fee accounts unavailable')
+    const {rewards}=await import('../docs/rewards.js')
+    let history={}
+    do{history=await rewards(cfg,history)}while(history.syncing)
     const pending=inventory(book)
-    const key=[book.cursor,book.balance,book.fees.pumpFees,book.fees.swapFees,pending].join('/')
+    const key=[book.cursor,book.balance,history.stats.unclaimed,pending].join('/')
     if(last===key&&Date.now()-lastRead<60000)return
     const queue=[]
-    if(book.fees.pumpFees+book.fees.swapFees>0)queue.push(await claim(user))
+    if(BigInt(history.stats.unclaimed)>0n)queue.push(await claim(user,mint))
     if(limit>0n&&limit<=BigInt(book.balance))queue.push(await buy(mint,user,limit))
     if(pending>0n)queue.unshift(await burn(connection,mint,user,pending,cfg.decimals))
     console.log(JSON.stringify({slot:book.slot,address:wallet,mint:cfg.mint,availableLamports:book.balance,

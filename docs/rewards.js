@@ -1,7 +1,7 @@
 // Pump SDK 4.3.2 / PumpSwap: read unswept protocol counters, then follow
 // mint-specific credits in each creator vault. A vault may serve other coins.
-import {pump,swap,wsol,startSlot,decode,rpc} from './solana.js?v=two12'
-import {validKey} from './market.js'
+import {pump,swap,wsol,startSlot,decode,rpc} from './solana.js?v=split27'
+import {validKey} from './market.js?v=split27'
 const hex=b=>Array.from(b,n=>n.toString(16).padStart(2,'0')).join('')
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 const uint=(b,o)=>new DataView(b.buffer,b.byteOffset,b.byteLength).getBigUint64(o,true)
@@ -48,6 +48,19 @@ export function feeEvents(tx,cfg){
     }
     if(amm&&['8b348655e4e56cf1','01214eb921432c5c'].includes(code)&&a.includes(curveVault))events.push(['move'])
     if(amm&&code==='a039592ab58b2b42'&&a[2]===creator&&a[0]===wsol)events.push(['collectSwap'])
+    if(!amm&&cfg.tracking.recipient&&(code==='a572670079cef751'||code==='ffcb134ff444089f')){
+      if(a[code==='a572670079cef751'?0:1]!==cfg.mint||!a.includes(creator))continue
+      const transfer=ordered.slice(j+1).find(i=>i.programId===pump&&i.data&&
+        decode(i.data).startsWith('e445a52e51cb9a1da537817004b3ca28'))
+      if(!transfer)throw Error('Missing payout event')
+      const b=Uint8Array.from(decode(transfer.data).match(/../g),v=>parseInt(v,16))
+      if(!key(b,24,cfg.mint)||!key(b,56,cfg.curve)||!key(b,88,creator)||
+        hex(b.slice(152,156))!=='01000000'||!key(b,156,cfg.tracking.recipient)||
+        hex(b.slice(188,190))!=='1027'||(b.length>198&&!key(b,198,wsol)&&!zero(b.slice(198,230))))
+        throw Error('Unexpected payout scope')
+      events.push(['distributed',String(uint(b,190))])
+      continue
+    }
     if(!amm&&((code==='1416567bc61cdb84'&&a[0]===creator)||(code==='cf118af204221338'&&a[0]===creator&&a[4]===wsol)||
       (code==='a572670079cef751'&&a[0]===cfg.mint)||(code==='ffcb134ff444089f'&&a[1]===cfg.mint)))events.push(['collectCurve'])
   }
@@ -62,6 +75,7 @@ export function totals(entries,unswept){
       if(kind==='curve')curve+=BigInt(value)
       if(kind==='swap')swap+=BigInt(value)
       if(kind==='move'){curve+=swap;swap=0n}
+      if(kind==='distributed'){const n=BigInt(value);paid+=n;curve=curve>=n?curve-n:0n}
       if(kind==='collectCurve'){paid+=curve;curve=0n}
       if(kind==='collectSwap'){paid+=swap;swap=0n}
     }

@@ -27,15 +27,15 @@ export function transactionStats({account,scanned,complete=scanned,receipts,deci
   const ready=!!mint&&complete
   const avg=buys?(totals.Buyback+BigInt(Math.floor(buys/2)))/BigInt(buys):null
   return [
-    ['Reserve · SOL',account==null?missing:sol(account),'W1 reserve SOL balance. W2 is monitored separately.'],
+    ['Reserve · SOL',account==null?missing:sol(account),'SOL balance of the single reserve.'],
     ['Deposits · SOL',scanned?sol(totals.Funding):missing,'Direct transfers to the reserve. The source of funds is not inferred.'],
-    ['$TTMM claimed · SOL',mint&&claimed!=null?sol(claimed):missing,'Finalized creator payouts attributed to this mint. W1 deposits never count as a second claim.'],
-    ['Buyback cost · SOL',ready?sol(totals.Buyback):missing,'Both wallets’ net SOL and WSOL debits for confirmed purchases. Excludes network fees and can include account rent.'],
+    ['$TTMM claimed · SOL',mint&&claimed!=null?sol(claimed):missing,'Finalized creator payouts attributed to this mint. Direct deposits never count as a second claim.'],
+    ['Buyback cost · SOL',ready?sol(totals.Buyback):missing,'Reserve net SOL and WSOL debits for confirmed purchases. Excludes network fees and can include account rent.'],
     ['Buybacks',ready?buys:missing,'Number of finalized buyback transactions.'],
     ['Avg. buy · SOL',ready&&avg!==null?sol(avg):missing,'Average SOL debit per buyback, rounded to the nearest lamport.'],
     ['$TTMM bought',ready?tokens(bought,decimals):missing,'Tokens received in confirmed buybacks.'],
-    ['$TTMM burned',ready?tokens(burned,decimals):missing,'Tokens destroyed by W1 and W2.'],
-    ['Burns',ready?burns:missing,'Number of finalized W1 and W2 burn transactions.'],
-    ['Burn coverage',ready?percent(burned,bought):missing,'Both wallets’ burns divided by confirmed buybacks in token units. Unavailable without buys or if burns exceed buys.']
+    ['$TTMM burned',ready?tokens(burned,decimals):missing,'Tokens destroyed by the reserve.'],
+    ['Burns',ready?burns:missing,'Number of finalized reserve burn transactions.'],
+    ['Burn coverage',ready?percent(burned,bought):missing,'Reserve burns divided by confirmed buybacks in token units. Unavailable without buys or if burns exceed buys.']
   ]
 }

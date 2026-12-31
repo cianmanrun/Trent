@@ -1,6 +1,6 @@
 // Separate, keyless process. The operator treats every returned instruction as untrusted.
 const {buy,PublicKey}=require('./preview.cjs')
-const user=new PublicKey('56aF6HAtTMFYdccVjgjNfWMkLYGcc6kvNm7EMQkJQWBC')
+const user=new PublicKey('2tUCxbL6RPZUtuxaRBjRQLSD6ETHq3mNoW2WFMY3bx6r')
 async function main(){
   const mint=new PublicKey(process.argv[2])
   const limit=BigInt(process.argv[3])

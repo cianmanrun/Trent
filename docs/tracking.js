@@ -1,14 +1,12 @@
-import {wallet,validKey} from './market.js'
-import {partner,rpc,isLaunchBuy} from './solana.js?v=launch17'
+import {wallet,validKey} from './market.js?v=split27'
+import {rpc} from './solana.js?v=split27'
 
-export const owners=[wallet,partner]
-export function combine(primary,secondary){
+export const owners=[wallet]
+export function combine(primary){
   const seen=new Set(),rows=[]
-  for(const [index,source] of [primary,secondary].entries()){
+  for(const [index,source] of [primary].entries()){
     for(const r of source?.receipts||[]){
-      if(index&&isLaunchBuy(r))continue
       if(r.owner&&r.owner!==owners[index])continue
-      if(index&&r.kind!=='Buyback'&&r.kind!=='Burn')continue
       const key=owners[index]+':'+r.signature
       if(seen.has(key))continue
       seen.add(key)
@@ -71,7 +69,7 @@ export function subscribe(cfg,refresh){
       try{r=JSON.parse(e.data)}catch{return}
       if(r.id&&Number.isInteger(r.result)){ids.set(r.result,r.id-1);delay=1000}
       if(r.method==='logsNotification'&&ids.has(r.params?.subscription)&&r.params.result?.value?.err===null)
-        signal([0,1,2,2,2,2,0,1][ids.get(r.params.subscription)])
+        signal([0,2,2,2,2,0][ids.get(r.params.subscription)])
     }
     ws.onclose=()=>{
       if(stopped||ws!==socket)return

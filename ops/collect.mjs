@@ -1,5 +1,5 @@
 import {config,now,wallet,merge,compact,fetchMarket} from '../docs/market.js'
-import {scan,partner,rpc} from '../docs/solana.js'
+import {scan} from '../docs/solana.js'
 import {holding,owners} from '../docs/tracking.js'
 import {rewards} from '../docs/rewards.js'
 import {readFile,writeFile} from 'node:fs/promises'
@@ -43,9 +43,6 @@ async function monitor(){
     ...owners.map((owner,i)=>read('Balance '+i,async()=>{
       next.holdings[i]={...await holding(cfg,owner),scannedAt:now()}
     })),
-    read('Operator',async()=>{
-      next.secondary={...await scan(cfg.mint,next.secondary||{receipts:[]},rpc,partner),scannedAt:now()}
-    }),
     read('Creator rewards',async()=>{
       if(!cfg.tracking)return
       let history=next.rewards||{}

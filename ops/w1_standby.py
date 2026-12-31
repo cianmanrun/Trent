@@ -5,7 +5,7 @@ import time
 import tempfile
 from pathlib import Path
 
-from w1_engine import FINAL, GENESIS, W1, W2, PUMP, Halt, require, public_release, rpc, verify_release
+from w1_engine import payout_scope, FINAL, GENESIS, W1, W2, PUMP, Halt, require, public_release, rpc, verify_release
 
 NAME='w1-release.json'
 ALPHABET='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
@@ -14,7 +14,7 @@ CREATES={bytes.fromhex('181ec828051c0777'):7,bytes.fromhex('d6904cec5f8b31b4'):5
 
 def announce(folder,cfg):
     """The publisher can only leave a public mint notice. It cannot approve a session."""
-    require(cfg['mint'] and cfg['wallet']==str(W1) and cfg['tracking']['creator']==str(W2),'Wrong creator')
+    require(cfg['mint'] and cfg['wallet']==str(W1) and payout_scope(cfg),'Wrong creator')
     doc={k:cfg[k] for k in ('mint','revision','curve')}
     doc['published']=time.time()
     with tempfile.NamedTemporaryFile('w',dir=folder,delete=False,encoding='ascii') as f:
@@ -67,6 +67,13 @@ def matches_create(tx,cfg):
 
 def creation_proof(cfg,after,call=rpc):
     # Search the creator, not the heavily traded mint. Never accept an older transaction.
+    if cfg.get('creation'):
+        sig=cfg['creation']
+        tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=1)])
+        if not tx:raise OSError('Creation receipt unavailable')
+        require(tx['slot']>after and tx['transaction']['signatures'][0]==sig and matches_create(tx,cfg),
+                'Wrong creation receipt')
+        return sig
     rows=call('getSignaturesForAddress',[str(W2),dict(FINAL,limit=64)])
     for row in rows:
         if row['slot']<=after:
@@ -88,7 +95,7 @@ def wait_for_mint(folder,initial,stop,send,approved,deadline,call=rpc,release=pu
     require(call('getGenesisHash')==GENESIS,'Wrong network')
     floor=call('getSlot',[FINAL])
     require(release()==initial,'Release changed while arming. Review again.')
-    send('已预授权 · 等待本机发布 W2 签名创建的 TTMM。')
+    send('已预授权 · 等待本机发布 发行人签名创建的 TTMM。')
     pinned=None
     last=None
     while not stop.is_set() and time.monotonic()<deadline:
@@ -108,14 +115,14 @@ def wait_for_mint(folder,initial,stop,send,approved,deadline,call=rpc,release=pu
             if cfg['revision']<notice['revision']:
                 raise OSError('Waiting for public release')
             require(all(cfg[k]==notice[k] for k in ('mint','revision','curve')) and
-                    cfg['tracking']['creator']==str(W2),'Release does not match this computer or W2')
+                    payout_scope(cfg),'Release does not match this computer or W2')
             sig=creation_proof(cfg,floor,call)
             if sig:
                 verify_release(cfg,call)
                 require(not stop.is_set() and time.monotonic()<deadline,'Stopped')
-                send('已核实 W2 主网建币记录 '+sig)
+                send('已核实 发行人主网建币记录 '+sig)
                 return cfg
-            message='等待 W2 的 TTMM 建币交易最终确认。尚未动用资金。'
+            message='等待 发行人的 TTMM 建币交易最终确认。尚未动用资金。'
         except OSError:
             message='等待主网或发布服务恢复。尚未动用资金。'
         if last!=message:
