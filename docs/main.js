@@ -1,6 +1,6 @@
 import {watchLaunch} from './launch.js?v=split27'
 import {scan,inventory,rpc} from './solana.js?v=split27'
-import {rewards} from './rewards.js?v=split28'
+import {rewards} from './rewards.js?v=split29'
 import {combine,owners,subscribe,holding} from './tracking.js?v=split27'
 import {readout} from './display.js?v=vfd1'
 import {watchBuys} from './reactions.js?v=act10'

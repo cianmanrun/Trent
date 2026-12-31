@@ -117,7 +117,18 @@ async function page(address,prior,slot,call,floor){
   return {state:done?{cursor:newest}:{cursor:prior.cursor,before:raw.at(-1).signature,newest},
     rows:batch.filter(s=>!s.err&&s.confirmationStatus==='finalized')}
 }
-export async function rewards(cfg,prior={},call=rpc){
+// A finalized read can hit a load-balanced node behind the snapshot slot.
+// Retry the same immutable query without ever lowering minContextSlot.
+async function readFinalized(method,params){
+  for(let attempt=0;;attempt++){
+    try{return await rpc(method,params)}
+    catch(err){
+      if(attempt>=3||!['getSignaturesForAddress','getTransaction'].includes(method))throw err
+      await new Promise(resolve=>setTimeout(resolve,350*2**attempt+Math.random()*200))
+    }
+  }
+}
+export async function rewards(cfg,prior={},call=readFinalized){
   const track=cfg.tracking
   if(!cfg.mint||!track||!['creator','pool','curveVault','swapVault'].every(k=>validKey(track[k])))throw Error('Awaiting verified creator')
   if(await call('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')throw Error('Wrong network')
