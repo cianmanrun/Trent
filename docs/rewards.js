@@ -55,10 +55,16 @@ export function feeEvents(tx,cfg){
       if(!transfer)throw Error('Missing payout event')
       const b=Uint8Array.from(decode(transfer.data).match(/../g),v=>parseInt(v,16))
       if(!key(b,24,cfg.mint)||!key(b,56,cfg.curve)||!key(b,88,creator)||
-        hex(b.slice(152,156))!=='01000000'||!key(b,156,cfg.tracking.recipient)||
+        hex(b.slice(152,156))!=='01000000'||
         hex(b.slice(188,190))!=='1027'||(b.length>198&&!key(b,198,wsol)&&!zero(b.slice(198,230))))
         throw Error('Unexpected payout scope')
-      events.push(['distributed',String(uint(b,190))])
+      const paid=uint(b,190)
+      // Pump flushes the previous shareholder during split setup.
+      // This zero-value issuer event is not a reserve receipt.
+      const issuer=cfg.tracking.issuer
+      if(paid===0n&&validKey(issuer)&&a.includes(issuer)&&key(b,156,issuer))continue
+      if(!key(b,156,cfg.tracking.recipient))throw Error('Unexpected payout scope')
+      if(paid)events.push(['distributed',String(paid)])
       continue
     }
     if(!amm&&((code==='1416567bc61cdb84'&&a[0]===creator)||(code==='cf118af204221338'&&a[0]===creator&&a[4]===wsol)||
