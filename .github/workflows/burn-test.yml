@@ -1,0 +1,21 @@
+name: Burn verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ops/burn*.cjs', 'ops/package*.json', '.github/workflows/burn-test.yml']
+permissions:
+  contents: read
+jobs:
+  local-bank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix ops --ignore-scripts --no-audit
+      - run: node --test ops/burn-svm.test.cjs tests/*.test.mjs

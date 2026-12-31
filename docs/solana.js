@@ -16,7 +16,7 @@ function decode(s){
   return ('00'.repeat(s.match(/^1*/)[0].length)+h)
 }
 const prefix=s=>decode(s).slice(0,16)
-const lock='LocpQgucEQHbqNABEYvBvwoxCPsSbG91A1QaQhQQqjn'
+const tokenPrograms=new Set(['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'])
 const total=arr=>arr.reduce((s,b)=>s+BigInt(b.uiTokenAmount.amount),0n)
 // Pump IDLs. Select the actual trader and base mint from the instruction,
 // not from arbitrary keys in the same transaction.
@@ -58,22 +58,35 @@ export function receipt(tx,mint,signature,walletOverride){
   const amounts=(list,w)=> (list??[]).filter(x=>x.owner===w&&x.mint===mint)
   const pre=amounts(m.preTokenBalances,owner),post=amounts(m.postTokenBalances,owner)
   const gain=total(post)-total(pre)
-  for(const i of msg.instructions){
-    if(i.programId!==lock||prefix(i.data)!=='b59b68b7b680232f')continue
-    const buf=Uint8Array.from(decode(i.data).match(/../g),x=>parseInt(x,16)),a=i.accounts
-    const view=new DataView(buf.buffer)
-    if(buf.length!==59||a[2]!==mint||a[4]!==owner||a[6]!==owner||!validKey(a[1]))continue
-    const u64=offset=>view.getBigUint64(offset,true)
-    const start=Number(u64(8)),unlockAt=Number(u64(16))
-    const amount=u64(32)
-    if(!amount||gain!==-amount||Math.abs(tx.blockTime-start)>300||unlockAt-start!==3153600000||
-      u64(24)!==1n||buf.subarray(40).some(Boolean))continue
-    const escrowBalance=list=>total(amounts(list,a[1]).filter(b=>msg.accountKeys[b.accountIndex]?.pubkey===a[3]))
-    if(escrowBalance(m.postTokenBalances)-escrowBalance(m.preTokenBalances)!==amount)continue
-    return {...base,kind:'Lock',amount:String(amount),decimals:pre[0].uiTokenAmount.decimals,
-      lamports:0,escrow:a[1],unlockAt}
-  }
   const ix=msg.instructions.concat((m.innerInstructions||[]).flatMap(g=>g.instructions))
+  // Require a real token-program burn and reconcile each source account.
+  // A transfer to a dead address, or a mint-wide supply change, is not a burn.
+  if(gain<0n){
+    const sources=new Map()
+    let burned=0n
+    for(const i of ix){
+      if(!tokenPrograms.has(i.programId)||!['burn','burnChecked'].includes(i.parsed?.type))continue
+      const info=i.parsed.info
+      if(info?.mint!==mint||info.authority!==owner)continue
+      const checked=i.parsed.type==='burnChecked'
+      const raw=checked?info.tokenAmount?.amount:info.amount
+      if(typeof raw!=='string'||!(/^[1-9][0-9]{0,19}$/).test(raw)||!info.account)return
+      const index=msg.accountKeys.findIndex(k=>k.pubkey===info.account)
+      const source=pre.find(b=>b.accountIndex===index)
+      if(!source||source.programId!==i.programId||index<0)return
+      if(checked&&info.tokenAmount.decimals!==source.uiTokenAmount.decimals)return
+      const n=BigInt(raw)
+      sources.set(index,(sources.get(index)||0n)+n)
+      burned+=n
+    }
+    if(burned!==-gain)return
+    for(const [index,amount] of sources){
+      const a=pre.find(b=>b.accountIndex===index),b=post.find(b=>b.accountIndex===index)
+      if(!b||a.programId!==b.programId||a.uiTokenAmount.decimals!==b.uiTokenAmount.decimals||
+        total([a])-total([b])!==amount)return
+    }
+    return {...base,kind:'Burn',amount:burned.toString(),decimals:pre[0].uiTokenAmount.decimals,lamports:0}
+  }
   if(gain<=0n||net>=0||!ix.some(i=>isPurchase(i,mint,owner)))return
   return {...base,kind:'Buyback',lamports:-net,amount:String(gain),decimals:post[0].uiTokenAmount.decimals}
 }
@@ -113,7 +126,7 @@ export async function readFees(call=rpc){
 export function inventory(book){
   if(!book||book.pending)return null
   const count=k=>book.receipts.filter(r=>r.kind===k).reduce((s,r)=>s+BigInt(r.amount),0n)
-  const pending=count('Buyback')-count('Lock')
+  const pending=count('Buyback')-count('Burn')
   return pending>=0n?pending:null
 }
 export async function scan(mint,prior,call=rpc){

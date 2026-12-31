@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg?v=prod2">
 <link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css?v=act10">
-<script type="module" src="./main.js?v=act10"></script>
+<script type="module" src="./main.js?v=burn11"></script>
 </head>
 <body>
 <header>
@@ -28,7 +28,7 @@
       <img id="desk-loading" src="./arcade.webp?v=act10" alt="" fetchpriority="high">
       <video id="loop" muted playsinline loop preload="none" poster="./arcade.webp?v=act10" hidden aria-label="Loop of the arcade desk with a buyer typing and a caller using a megaphone"></video>
       <canvas id="arcade" role="img" aria-label="Animated Y2K parody of Toly typing at the computer and Trent raising a megaphone" hidden></canvas>
-    <canvas id="lettering" aria-hidden="true" width="840" height="630" hidden></canvas>
+      <canvas id="lettering" aria-hidden="true" width="840" height="630" hidden></canvas>
     </div>
     <div class="desk-line">
       <div id="speech" aria-live="polite"><b>Oracle</b><span>I’m listening for a 5% move.</span></div>
@@ -47,7 +47,7 @@
     </div>
   </section>
   <section class="metrics">
-    <div class="title"><h2 id="statsTitle">Buybacks &amp; locks</h2><small id="basis">All time</small></div>
+    <div class="title"><h2 id="statsTitle">Buybacks &amp; burns</h2><small id="basis">All time</small></div>
     <dl id="stats"></dl>
   </section>
   <section class="history">
@@ -77,7 +77,10 @@
   <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The Event log counts the last 60 completed minutes. Earlier events are kept below a divider. Rage scores refer only to triggered events. The largest rise and drop compare the open and close of each traded minute. Gaps without reported trades are skipped. Idle character movement never counts as an alert.</p>
   <h3>The reserve</h3>
   <p>Creator rewards go to the creator first. The creator can send SOL to the public reserve. Incoming SOL is counted as funding. Its source cannot be inferred from a transfer alone.</p>
-  <p>The plan is to buy $TT on either green or red candles and batch the tokens into 100-year Meteora locks. Only confirmed locks count. Buyback cost and claimed fees exclude network fees and can include account rent. Average buy is the SOL cost per transaction. Supply locked uses the current token supply. A dash means the value is not available. Check Reserve for operating status.</p>
+  <h3>Buy back and burn</h3>
+  <p>The target is to burn 100% of the $TT bought by the reserve. A buyback adds to the pending amount. A separate finalized burn permanently reduces supply. No tokens are reserved for resale.</p>
+  <p>Burn coverage compares tokens burned by the reserve with tokens bought. Transfers and burns by other holders do not count. Follow the Solscan link on each row to inspect the transaction.</p>
+  <p>Buyback cost and claimed fees exclude network fees and can include account rent. A dash means data is unavailable or the ratio is undefined. Check Reserve for execution status.</p>
   <h3>Sources</h3>
   <p>GeckoTerminal supplies pool candles. Indexing and network delays can affect the latest minute. Transactions are linked to Solana receipts. The artwork and dialogue are original parody.</p>
   <p>Inspired by <a href="https://x.com/toly/status/2061626317523788241" target="_blank" rel="noopener noreferrer">Toly’s oracle idea</a>. These are fictional reactions. We don’t read Discord or quote either person.</p>
@@ -92,10 +95,10 @@
   <h3>Unclaimed fees</h3>
   <p>Pump · <a id="pumpFees">—</a><br>PumpSwap · <a id="swapFees">—</a></p>
   <p>These are the reserve wallet’s own fee vaults. Fees earned by a separate creator wallet stay there until transferred.</p>
-  <h3>Bought less locked</h3>
+  <h3>Pending burn</h3>
   <p><span id="outstanding">—</span> tokens<br><small id="reserveRead"></small></p>
   <h3>Execution</h3>
-  <p>Automatic purchases and locking are off. Deposits stay in the reserve until an authorized transaction is signed.</p>
+  <p>Automatic purchases and burns are off. Deposits stay in the reserve until an authorized transaction is signed.</p>
   <p>Use the address link to inspect every transaction. No wallet connection is required.</p>
 </dialog>
 <noscript>Enable JavaScript to try the desk.</noscript>

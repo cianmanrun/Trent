@@ -16,12 +16,12 @@ function percent(part,total){
   if(rounded===1000000n&&part<scale)return '>99.9999%'
   return units(rounded,4)+'%'
 }
-export function transactionStats({account,scanned,receipts,supply,decimals,mint}){
+export function transactionStats({account,scanned,receipts,decimals,mint}){
   const totals={Funding:0n,Claim:0n,Buyback:0n}
-  let buys=0,locks=0,bought=0n,locked=0n
+  let buys=0,burns=0,bought=0n,burned=0n
   for(const r of receipts){
     if(r.kind==='Buyback'){buys++;bought+=BigInt(r.amount)}
-    if(r.kind==='Lock'){locks++;locked+=BigInt(r.amount)}
+    if(r.kind==='Burn'){burns++;burned+=BigInt(r.amount)}
     if(Object.hasOwn(totals,r.kind))totals[r.kind]+=BigInt(r.lamports)
   }
   const ready=!!mint&&scanned
@@ -34,8 +34,8 @@ export function transactionStats({account,scanned,receipts,supply,decimals,mint}
     ['Buybacks',ready?buys:missing,'Number of finalized buyback transactions.'],
     ['Avg. buy · SOL',ready&&avg!==null?sol(avg):missing,'Average SOL debit per buyback, rounded to the nearest lamport.'],
     ['$TT bought',ready?tokens(bought,decimals):missing,'Tokens received in confirmed buybacks.'],
-    ['$TT locked',ready?tokens(locked,decimals):missing,'Tokens in verified 100-year lock receipts.'],
-    ['100-year locks',ready?locks:missing,'Number of verified 36,500-day lock transactions.'],
-    ['Supply locked',ready?percent(locked,supply):missing,'Locked $TT divided by current onchain $TT supply.']
+    ['$TT burned',ready?tokens(burned,decimals):missing,'Tokens destroyed in finalized burns by the reserve.'],
+    ['Burns',ready?burns:missing,'Number of finalized reserve burn transactions.'],
+    ['Burn coverage',ready?percent(burned,bought):missing,'Reserve burns divided by confirmed buybacks in token units. Unavailable without buys or if burns exceed buys.']
   ]
 }

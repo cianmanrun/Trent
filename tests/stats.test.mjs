@@ -19,11 +19,11 @@ test('distinguish missing history and absent token from confirmed zeroes',()=>{
   assert.equal(before['Reserve · SOL'],'0')
   const loading=rows(transactionStats({...blank,scanned:false}))
   assert.equal(loading['Fees claimed · SOL'],'—')
-  assert.equal(loading['Supply locked'],'—')
+  assert.equal(loading['Burn coverage'],'—')
   const empty=rows(transactionStats(blank))
   assert.equal(empty.Buybacks,0)
   assert.equal(empty['Avg. buy · SOL'],'—')
-  assert.equal(empty['Supply locked'],'0%')
+  assert.equal(empty['Burn coverage'],'—')
 })
 test('aggregate finalized debits and token units exactly, keeping claims apart from transfers',()=>{
   const receipts=[
@@ -31,7 +31,7 @@ test('aggregate finalized debits and token units exactly, keeping claims apart f
     {kind:'Claim',lamports:1},
     {kind:'Buyback',lamports:3,amount:'100000200000000'},
     {kind:'Buyback',lamports:6,amount:'10876543210000'},
-    {kind:'Lock',lamports:0,amount:'10876543210000'}]
+    {kind:'Burn',lamports:0,amount:'10876543210000'}]
   const stats=rows(transactionStats({...blank,receipts}))
   assert.equal(stats['Deposits · SOL'],'0.2')
   assert.equal(stats['Fees claimed · SOL'],'0.000000001')
@@ -39,10 +39,10 @@ test('aggregate finalized debits and token units exactly, keeping claims apart f
   assert.equal(stats['Avg. buy · SOL'],'0.000000005')
   assert.equal(stats.Buybacks,2)
   assert.equal(stats['$TT bought'],'110,876,743.21')
-  assert.equal(stats['$TT locked'],'10,876,543.21')
-  assert.equal(stats['100-year locks'],1)
-  assert.equal(stats['Supply locked'],'1.0877%')
-  assert.equal(rows(transactionStats({...blank,receipts,supply:'0'}))['Supply locked'],'—')
+  assert.equal(stats['$TT burned'],'10,876,543.21')
+  assert.equal(stats['Burns'],1)
+  assert.equal(stats['Burn coverage'],'9.8096%')
+  assert.equal(rows(transactionStats({...blank,receipts:receipts.slice(-1)}))['Burn coverage'],'—')
   assert.equal(tokens('18446744073709551615',6),'18,446,744,073,709.551615')
   assert.equal(tokens(1n,0),'1')
   assert.equal(sol(1),'0.000000001')

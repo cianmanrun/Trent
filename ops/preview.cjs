@@ -1,11 +1,10 @@
 // Optional operator tool. Never accepts secrets, signs a message, or sends a transaction.
 // Build unsigned in-memory instructions only. Keep the reserve signer isolated.
-const {Connection,PublicKey,TransactionInstruction,TransactionMessage,VersionedTransaction}=require('@solana/web3.js')
+const {Connection,PublicKey,TransactionMessage,VersionedTransaction}=require('@solana/web3.js')
 const {getMint,NATIVE_MINT,TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID}=require('@solana/spl-token')
 const {OnlinePumpSdk,PUMP_SDK,canonicalPumpPoolPda,getBuyTokenAmountFromSolAmount}=require('@pump-fun/pump-sdk')
 const {OnlinePumpAmmSdk,PUMP_AMM_SDK}=require('@pump-fun/pump-swap-sdk')
-const {LockClient,UpdateRecipientMode,CancelMode}=require('@meteora-ag/met-lock-sdk')
-const {address,createSolanaRpc,createNoopSigner,generateKeyPairSigner}=require('@solana/kit')
+const {burn}=require('./burn.cjs')
 const BN=require('bn.js')
 const endpoint=process.env.SOLANA_RPC||'https://solana-rpc.publicnode.com'
 const connection=new Connection(endpoint,{commitment:'finalized',disableRetryOnRateLimit:true})
@@ -30,20 +29,6 @@ async function buy(mint,user,limit){
   if(amount.lten(0))throw Error('No output')
   const ixs=await PUMP_SDK.buyInstructions({...state,global,mint,user,amount,tokenProgram,solAmount:budget,slippage:1})
   return {route:'Pump',ixs}
-}
-async function lock(mint,user,amount){
-  if(amount<=0n)throw Error('No eligible tokens')
-  const base=await generateKeyPairSigner()
-  const start=Math.floor(Date.now()/1000)
-  const client=new LockClient(createSolanaRpc(endpoint))
-  const {instructions}=await client.createVestingEscrowV2({
-    base,sender:createNoopSigner(address(user.toString())),recipient:address(user.toString()),tokenMint:address(mint.toString()),
-    vestingStartTime:start,cliffTime:start+3153600000,frequency:1,cliffUnlockAmount:amount,amountPerPeriod:0n,
-    numberOfPeriod:0,updateRecipientMode:UpdateRecipientMode.NONE,cancelMode:CancelMode.NONE
-  })
-  return {route:'Meteora',ixs:instructions.map(ix=>new TransactionInstruction({
-    programId:new PublicKey(ix.programAddress),keys:ix.accounts.map(a=>({pubkey:new PublicKey(a.address),isSigner:a.role>=2,isWritable:!!(a.role%2)})),data:Buffer.from(ix.data)
-  }))}
 }
 async function claim(user){
   const fees=await online.getCreatorVaultBalanceBothPrograms(user)
@@ -85,7 +70,7 @@ async function run(){
     const queue=[]
     if(book.fees.pumpFees+book.fees.swapFees>0)queue.push(await claim(user))
     if(limit>0n&&limit<=BigInt(book.balance))queue.push(await buy(mint,user,limit))
-    if(pending>0n)queue.push(await lock(mint,user,pending))
+    if(pending>0n)queue.unshift(await burn(connection,mint,user,pending,cfg.decimals))
     console.log(JSON.stringify({slot:book.slot,address:wallet,mint:cfg.mint,availableLamports:book.balance,
       pendingUnits:pending?.toString(),quoteCeiling:max,mode:'read-only',previews:queue.length}))
     for(const request of queue){
@@ -105,4 +90,4 @@ async function run(){
   }while(repeat)
 }
 if(require.main===module)run().catch(e=>{console.error('Failed to prepare request',e.name);process.exitCode=1})
-module.exports={buy,lock,preview,claim,PublicKey}
+module.exports={buy,burn,preview,claim,PublicKey}

@@ -18,19 +18,40 @@ function entry(ix){
     preTokenBalances:[token(wallet,'120',2)],postTokenBalances:[token(escrow,'120',1)]},
     transaction:{signatures:[sig],message:{accountKeys:[{pubkey:wallet,signer:true},{pubkey:dest}],instructions:[ix]}}}
 }
-test('only a matching immutable 36500-day cliff and actual escrow credit count',()=>{
-  const bytes=Buffer.alloc(59)
-  bytes.write('b59b68b7b680232f',0,'hex')
-  ;[10000n,3153610000n,1n,120n].forEach((n,i)=>bytes.writeBigUInt64LE(n,8*(i+1)))
-  const ix={programId:'LocpQgucEQHbqNABEYvBvwoxCPsSbG91A1QaQhQQqjn',accounts:[null,escrow,mint,dest,wallet,null,wallet],data:encode(bytes)}
-  const t=entry(ix)
-  assert.equal(receipt(t,mint,sig).unlockAt,3153610000)
-  for(const offset of [16,32,56,57,58]){
-    bytes[offset]^=1
-    assert.equal(receipt(entry({...ix,data:encode(bytes)}),mint,sig),undefined)
-    bytes[offset]^=1
+const program='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
+function burnTx(checked=true){
+  const info={account:dest,mint,authority:wallet,...(checked?{tokenAmount:{amount:'115',decimals:6}}:{amount:'115'})}
+  const t=entry({programId:program,parsed:{type:checked?'burnChecked':'burn',info}})
+  const pre=t.meta.preTokenBalances[0]
+  Object.assign(pre,{accountIndex:1,programId:program})
+  t.meta.postTokenBalances=[{...pre,uiTokenAmount:{amount:'5',decimals:6}}]
+  return t
+}
+test('reserve burns require a signed matching mint, token program and exact debit',()=>{
+  for(const checked of [true,false]){
+    const t=burnTx(checked)
+    assert.equal(receipt(t,mint,sig).kind,'Burn')
+    assert.equal(receipt(t,mint,sig).amount,'115')
   }
-  t.meta.postTokenBalances=[]
+  for(const mutate of [
+    (t,i)=>i.programId=wallet,(t,i)=>i.parsed.info.mint=wallet,
+    (t,i)=>i.parsed.info.authority=mint,(t,i)=>i.parsed.info.account=wallet,
+    (t,i)=>i.parsed.info.tokenAmount.decimals=8,(t,i)=>i.parsed.type='transfer',
+    t=>t.meta.postTokenBalances[0].uiTokenAmount.amount='4',t=>t.meta.err={},
+    t=>t.transaction.message.accountKeys[0].signer=false
+  ]){
+    const t=burnTx()
+    mutate(t,t.transaction.message.instructions[0])
+    assert.equal(receipt(t,mint,sig),undefined)
+  }
+})
+test('Token-2022 inner burns count once per transaction',()=>{
+  const t=burnTx()
+  const ix=t.transaction.message.instructions.pop()
+  ix.programId=t.meta.preTokenBalances[0].programId=t.meta.postTokenBalances[0].programId='TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
+  t.meta.innerInstructions=[{instructions:[ix]}]
+  assert.equal(receipt(t,mint,sig).amount,'115')
+  t.meta.innerInstructions[0].instructions.push(ix)
   assert.equal(receipt(t,mint,sig),undefined)
 })
 test('zero-revenue claim is an actual claim with zero SOL credited',()=>{
@@ -52,8 +73,8 @@ test('reserve fees exclude rent and mismatched token owners',async()=>{
   info.owner=wallet
   await assert.rejects(readFees(call))
 })
-test('buyback reconciliation counts only locks and buys, suppresses an incomplete page',()=>{
-  const book={receipts:[{kind:'Buyback',amount:'800'},{kind:'Claim'},{kind:'Funding'},{kind:'Lock',amount:'550'}]}
+test('buyback reconciliation counts only burns and buys, suppresses an incomplete page',()=>{
+  const book={receipts:[{kind:'Buyback',amount:'800'},{kind:'Claim'},{kind:'Funding'},{kind:'Burn',amount:'550'}]}
   assert.equal(inventory(book),250n)
   assert.equal(inventory({...book,pending:{}}),null)
 })
