@@ -124,7 +124,7 @@
   <h3>Pending burn · both wallets</h3>
   <p><span id="outstanding">—</span> tokens<br><small id="reserveRead"></small></p>
   <h3>Execution</h3>
-  <p>W1 requires a local, time-limited authorization. It uses confirmed SOL transfers from W2, on up or down candles. W2 trades and burns manually. The dashboard only reports finalized transactions.</p>
+  <p>W1 requires a local, time-limited authorization. It uses finalized direct SOL transfers from W2 and a separately approved funding address, on up or down candles. Additional funding never counts as creator earnings. W2 trades and burns manually. The dashboard only reports finalized transactions.</p>
   <p>W1 checks for funding every two seconds when idle. The buy budget is 0.005 to 0.5 SOL per order within the approved allowance, with SOL kept for fees and rent. The 5% oracle alert never triggers an order.</p>
   <p>W1 targets a full batch burn at 0.25 SOL of marked inventory or when the remaining allowance falls below the minimum order. Pending tokens remain visible until an actual burn finalizes. A stopped session cannot spend or burn.</p>
   <p>Use the address link to inspect every transaction. No wallet connection is required.</p>

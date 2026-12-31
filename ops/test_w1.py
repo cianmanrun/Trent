@@ -145,6 +145,48 @@ class Operator(unittest.TestCase):
         info['source']=str(self.mint)
         self.assertEqual(w.deposits(0,None,call)[0],0)
 
+    def test_extra_funder_counted_only_as_funding(self):
+        extra=str(Keypair().pubkey())
+        unknown=str(Keypair().pubkey())
+        with tempfile.TemporaryDirectory() as root:
+            self.assertEqual(w.funding_sources(root),(str(w.W2),))
+            local=Path(root)/'w1-extra-funder.txt'
+            local.write_text(extra,encoding='ascii')
+            sources=w.funding_sources(root)
+            local.write_text(unknown,encoding='ascii')
+            self.assertEqual(sources,(str(w.W2),extra))
+            local.write_text(str(self.user),encoding='ascii')
+            with self.assertRaises(w.Halt):
+                w.funding_sources(root)
+        rows=[]
+        txs={}
+        def add(sig,src,amount,sign=True):
+            rows.insert(0,dict(signature=sig,err=None,slot=10,confirmationStatus='finalized'))
+            info=dict(source=src,destination=str(self.user),lamports=amount)
+            ix=dict(programId=str(w.SYS),parsed=dict(type='transfer',info=info))
+            keys=[dict(pubkey=src,signer=sign),dict(pubkey=str(self.user),signer=False)]
+            txs[sig]=dict(slot=10,transaction=dict(signatures=[sig],message=dict(accountKeys=keys,instructions=[ix])),
+                          meta=dict(err=None,preBalances=[amount,0],postBalances=[0,amount]))
+        def call(method,params):
+            if method=='getSignaturesForAddress':
+                return rows
+            return txs[params[0]]
+        add('one',extra,299988640)
+        self.assertEqual(w.deposits(0,None,call)[0],0)
+        first,cursor=w.deposits(0,None,call,sources)
+        self.assertEqual(first,299988640)
+        self.assertEqual(w.budget(first,first,w.MAX),283988640)
+        add('two',extra,7000000)
+        add('three',str(w.W2),4000000)
+        add('unknown',unknown,5000000)
+        add('unsigned',extra,5000000,False)
+        rows.append(rows[0])
+        self.assertEqual(w.deposits(first,cursor,call,sources)[0],310988640)
+        self.assertEqual(w.deposits(0,None,call,sources)[0],310988640)
+        self.cfg['tracking']['creator']=extra
+        with self.assertRaises(w.Halt):
+            w.Session(self.cfg,self.j,None,None,None,sources=sources)
+
     def test_declined_or_mismatched_approval(self):
         with patch.object(w,'verify_release',return_value=(self.mint,w.TOKEN22,6)), \
              patch.object(w,'funds',return_value=(w.MAX,0,False)), \

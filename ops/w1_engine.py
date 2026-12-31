@@ -314,8 +314,21 @@ def choose(balance,pending,used,last,cap,now,value=0):
     return ('buy',limit) if limit else ('awaiting funding',0)
 
 
-def deposits(total,cursor,call=rpc):
-    # Only finalized native transfers signed by the designated funding wallet.
+def funding_sources(root):
+    """Read one optional public address at console startup. Never follow a remote list."""
+    path=Path(root)/'w1-extra-funder.txt'
+    if not path.exists():
+        return (str(W2),)
+    extra=P(path.read_text('ascii').strip())
+    require(extra not in (W1,W2,SYS) and extra.is_on_curve(),'Invalid extra funding wallet')
+    return (str(W2),str(extra))
+
+
+def deposits(total,cursor,call=rpc,sources=None):
+    # Only allow direct transfers signed by a locally approved source.
+    allowed=frozenset(sources if sources is not None else (str(W2),))
+    require(str(W2) in allowed and str(W1) not in allowed and len(allowed)<=2,'Invalid funding scope')
+    seen=set()
     head=None
     before=None
     for _ in range(100):
@@ -330,28 +343,40 @@ def deposits(total,cursor,call=rpc):
         head=head or rows[0]['signature']
         for row in rows:
             require(row['confirmationStatus']=='finalized','Unfinalized funding history')
+            sig=row['signature']
+            if sig==cursor:
+                return total,head
+            if sig in seen:
+                continue
+            seen.add(sig)
             if row['err']:
                 continue
-            sig=row['signature']
             tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=0)])
             if tx is None:
                 raise OSError('Missing funding history')
             require(tx['transaction']['signatures'][0]==sig and tx['slot']==row['slot'] and
                     tx['meta']['err'] is None,'Funding receipt mismatch')
             msg=tx['transaction']['message']
-            if not any(a['pubkey']==str(W2) and a['signer'] for a in msg['accountKeys']):
+            signers={a['pubkey'] for a in msg['accountKeys'] if a['signer']}
+            if not signers.intersection(allowed):
                 continue
             index=next((i for i,a in enumerate(msg['accountKeys']) if a['pubkey']==str(W1) and not a['signer']),None)
             if index is None:
                 continue
             amount=0
+            direct=0
             for ix in msg['instructions']:
                 if ix['programId']!=str(SYS) or ix.get('parsed',{}).get('type')!='transfer':
                     continue
                 info=ix['parsed']['info']
-                if info['source']==str(W2) and info['destination']==str(W1):
-                    amount+=int(info['lamports'])
-            if amount>0 and tx['meta']['postBalances'][index]-tx['meta']['preBalances'][index]==amount:
+                if info['destination']!=str(W1):
+                    continue
+                n=info['lamports']
+                require(type(n) is int and 0<=n<2**64,'Invalid transfer amount')
+                direct+=n
+                if info['source'] in allowed and info['source'] in signers:
+                    amount+=n
+            if amount>0 and tx['meta']['postBalances'][index]-tx['meta']['preBalances'][index]==direct:
                 total+=amount
         if len(rows)<50:
             return total,head
@@ -360,7 +385,7 @@ def deposits(total,cursor,call=rpc):
 
 
 class Session:
-    def __init__(self,cfg,journal,cap,authorize,active,call=rpc):
+    def __init__(self,cfg,journal,cap,authorize,active,call=rpc,*,sources=None):
         self.cfg=cfg
         self.journal=journal
         self.cap=cap
@@ -371,6 +396,7 @@ class Session:
         require(cap is None or (type(cap)==int and MIN<=cap<=2**53-1),'Invalid approved cumulative ceiling')
         self.expires=time.monotonic()+86400
         require(cfg['tracking']['creator']==str(W2),'Creator mismatch. Expected W2.')
+        self.sources=tuple(sources) if sources is not None else (str(W2),)
         self.deposit_cursor=None
         self.deposits=0
 
@@ -391,8 +417,8 @@ class Session:
         open_budget=self.cap is None or self.cap-used>=MIN
         value=marked_value(mint,pending,self.call) if pending and open_budget else 0
         if balance>=CUSHION+EXTRA+MIN and value<BATCH and open_budget:
-            self.deposits,self.deposit_cursor=deposits(self.deposits,self.deposit_cursor,self.call)
-        # An unrelated transfer can never enlarge the W2 allowance. Reserve headroom
+            self.deposits,self.deposit_cursor=deposits(self.deposits,self.deposit_cursor,self.call,self.sources)
+        # An unrelated transfer can never enlarge the approved allowance. Reserve headroom
         # once against the smaller of verified unspent funding and actual balance.
         available=min(balance,max(0,self.deposits-used))
         # A deposit-funded session waits for the next transfer, even after the
