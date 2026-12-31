@@ -245,7 +245,7 @@ class Journal:
         if r['err'] is not None:
             self.finish(sig,r['slot'],'failed')
             raise Halt('Transaction failed. Review '+sig)
-        tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=0)])
+        tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=1)])
         if not tx:
             return 'Waiting for transaction data '+sig
         meta=tx['meta']
@@ -351,7 +351,7 @@ def deposits(total,cursor,call=rpc,sources=None):
             seen.add(sig)
             if row['err']:
                 continue
-            tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=0)])
+            tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=1)])
             if tx is None:
                 raise OSError('Missing funding history')
             require(tx['transaction']['signatures'][0]==sig and tx['slot']==row['slot'] and

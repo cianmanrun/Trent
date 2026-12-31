@@ -74,7 +74,7 @@ def creation_proof(cfg,after,call=rpc):
         if row['err'] or row.get('confirmationStatus')!='finalized':
             continue
         sig=row['signature']
-        tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=0)])
+        tx=call('getTransaction',[sig,dict(FINAL,encoding='jsonParsed',maxSupportedTransactionVersion=1)])
         if tx is None:
             raise OSError('Receipt unavailable')
         require(tx['slot']==row['slot'] and tx['transaction']['signatures'][0]==sig,'Invalid creation receipt')

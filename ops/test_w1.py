@@ -55,9 +55,12 @@ class Operator(unittest.TestCase):
         instruction=dict(accounts=[str(self.mint),None,str(self.base),None,None,str(stand.W2)],
                          programId=str(w.PUMP),data=data(b'TT'))
         actor=dict(pubkey=str(stand.W2),signer=True)
-        tx=dict(slot=42,meta=dict(err=None),transaction=dict(signatures=['proof'],
+        tx=dict(version=1,slot=42,meta=dict(err=None),transaction=dict(signatures=['proof'],
              message=dict(accountKeys=[actor],instructions=[instruction])))
         def call(method,params=None):
+            if method=='getTransaction':
+                self.assertEqual(params[1]['maxSupportedTransactionVersion'],1)
+                self.assertEqual(params[1]['commitment'],'finalized')
             return {'getSignaturesForAddress':[dict(signature='proof',slot=42,err=None,confirmationStatus='finalized')],
                     'getTransaction':tx,'getGenesisHash':w.GENESIS,'getSlot':41}[method]
         self.assertEqual(stand.creation_proof(cfg,41,call),'proof')
