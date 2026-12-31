@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {wallet} from '../docs/market.js'
 import {combine,holding,owners} from '../docs/tracking.js'
-import {launchSignature,partner,startSlot,scan,receipt,decode,pump,swap,wsol} from '../docs/solana.js'
+import {inventory,launchSignature,partner,startSlot,scan,receipt,decode,pump,swap,wsol} from '../docs/solana.js'
 import {feeEvents,totals,rewards} from '../docs/rewards.js'
 
 const mint='7LpRAe2eSVZeEtJkFJafofWxBL6w5Jt8ZqSLKey8pump'
@@ -42,6 +42,7 @@ test('second wallet catches routed Pump buys, respects start slot and only advan
   assert.equal(r.receipts[0].lamports,15)
   assert.equal(r.cursor,sig)
   const initial={...r.receipts[0],signature:launchSignature}
+  assert.equal(inventory({receipts:[initial]}),0n)
   assert.deepEqual(combine(null,{receipts:[initial,...r.receipts]}),r.receipts)
   const create={programId:pump,accounts:[mint]}
   tx.transaction.message.instructions.push(create)

@@ -147,7 +147,7 @@ export async function readFees(call=rpc){
 }
 export function inventory(book){
   if(!book||book.pending)return null
-  const count=k=>book.receipts.filter(r=>r.kind===k).reduce((s,r)=>s+BigInt(r.amount),0n)
+  const count=k=>book.receipts.filter(r=>r.kind===k&&!isLaunchBuy(r)).reduce((s,r)=>s+BigInt(r.amount),0n)
   const pending=count('Buyback')-count('Burn')
   return pending>=0n?pending:null
 }

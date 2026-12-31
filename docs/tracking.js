@@ -1,5 +1,5 @@
 import {wallet,validKey} from './market.js'
-import {partner,rpc,isLaunchBuy} from './solana.js?v=launch16'
+import {partner,rpc,isLaunchBuy} from './solana.js?v=launch17'
 
 export const owners=[wallet,partner]
 export function combine(primary,secondary){
