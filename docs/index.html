@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg?v=prod2">
 <link rel="preload" href="./fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css?v=two12">
-<script type="module" src="./main.js?v=launch14"></script>
+<script type="module" src="./main.js?v=w1v15"></script>
 </head>
 <body>
 <header>
@@ -88,11 +88,11 @@
   <h3>Reading the chart</h3>
   <p>Before the first reported close, the candle outlines are decorative. The live chart shows up to 60 completed minutes with trades, in USD and UTC. Hollow candles closed up. Filled candles closed down. The Event log counts the last 60 completed minutes. Earlier events are kept below a divider. Rage scores refer only to triggered events. The largest rise and drop compare the open and close of each traded minute. Gaps without reported trades are skipped. B marks a buyback and X marks a burn by either wallet. Both markers open Transactions. Idle character movement never counts as an alert.</p>
   <h3>Two wallets, one ledger</h3>
-  <p>Creator rewards go to the creator first. The creator can send SOL to the public reserve. Incoming SOL is counted as funding. Its source cannot be inferred from a transfer alone.</p>
+  <p>W2 is the creator wallet. Its operator collects fees and can buy and burn directly or send SOL to W1. A transfer into W1 is funding. It never adds to creator earnings a second time.</p>
   <h3>Buy back and burn</h3>
   <p>The target is to burn 100% of the $TT bought by W1 (reserve) and W2 (operator). A buyback adds to the pending amount. A separate finalized burn permanently reduces supply. No tokens are reserved for resale.</p>
-  <p>Burn coverage compares both wallets’ burns with their buybacks. The wallet selector filters receipts only. Holdings are live account balances. W1 claims are wallet-wide. $TT creator rewards are tracked separately by mint, including fees awaiting collection on the curve or pool. Transfers and burns by other holders do not count. Follow the Solscan link on each row to inspect the transaction.</p>
-  <p>Buyback cost and claimed fees exclude network fees and can include account rent. A dash means data is unavailable or the ratio is undefined. Check Reserve for execution status.</p>
+  <p>Burn coverage compares both wallets’ burns with their buybacks. The wallet selector filters receipts only. Holdings are live account balances. $TT creator rewards are tracked separately by mint, including fees awaiting collection on the curve or pool. Transfers and burns by other holders do not count. Follow the Solscan link on each row to inspect the transaction.</p>
+  <p>Buyback cost excludes network fees and can include account rent. The claimed figure uses the $TT portion of recognized fee payouts. A dash means data is unavailable or the ratio is undefined. Check Reserve for execution status.</p>
   <h3>Sources</h3>
   <p>GeckoTerminal supplies pool candles. Indexing and network delays can affect the latest minute. Transactions are linked to Solana receipts. The artwork and dialogue are original parody.</p>
   <p>Inspired by <a href="https://x.com/toly/status/2061626317523788241" target="_blank" rel="noopener noreferrer">Toly’s oracle idea</a>. These are fictional reactions. We don’t read Discord or quote either person.</p>
@@ -116,7 +116,9 @@
   <h3>Pending burn · both wallets</h3>
   <p><span id="outstanding">—</span> tokens<br><small id="reserveRead"></small></p>
   <h3>Execution</h3>
-  <p>Automatic purchases and burns are off. Deposits stay in the reserve until an authorized transaction is signed.</p>
+  <p>W1 requires a local, time-limited authorization. It uses confirmed SOL transfers from W2, on up or down candles. W2 trades and burns manually. The dashboard only reports finalized transactions.</p>
+  <p>W1 checks for funding every two seconds when idle. The buy budget is 0.005 to 0.5 SOL per order within the approved allowance, with SOL kept for fees and rent. The 5% oracle alert never triggers an order.</p>
+  <p>W1 targets a full batch burn at 0.25 SOL of marked inventory or when the remaining allowance falls below the minimum order. Pending tokens remain visible until an actual burn finalizes. A stopped session cannot spend or burn.</p>
   <p>Use the address link to inspect every transaction. No wallet connection is required.</p>
 </dialog>
 <noscript>Enable JavaScript to try the desk.</noscript>

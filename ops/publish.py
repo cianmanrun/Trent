@@ -52,6 +52,8 @@ def main():
         is_pump=bool(curveinfo and curveinfo['owner']==str(pump))
         if not is_pump:raise SystemExit('Missing Pump curve for mint')
         cfg.update(mint=str(key),curve=str(curve),tracking=tracking(key,curveinfo,mint["owner"]),decimals=info['info']['decimals'])
+    if args.mint and not args.check and cfg['tracking']['creator']!='Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL':
+        raise SystemExit('Unexpected creator. Check the payout authority before publication.')
     if args.x:
         import re
         if not re.fullmatch('[A-Za-z0-9_]{1,15}',args.x):raise SystemExit('Invalid handle')

@@ -1,12 +1,12 @@
 import {watchLaunch} from './launch.js'
 import {scan,inventory,partner,rpc} from './solana.js?v=two12'
-import {rewards} from './rewards.js?v=launch14'
+import {rewards} from './rewards.js?v=w1v15'
 import {combine,owners,subscribe,holding} from './tracking.js?v=two12'
 import {readout} from './display.js?v=vfd1'
 import {watchBuys} from './reactions.js?v=act10'
 import {setupDesk} from './desk.js?v=act10'
 import {json,config,runtime,wallet,validKey,metrics,windowStart,merge,compact,fetchMarket,now,minute,stamp,usd,signed} from './market.js?v=9'
-import {transactionStats,sol,tokens} from './stats.js?v=two12'
+import {transactionStats,sol,tokens} from './stats.js?v=w1v15'
 const $=id=>document.getElementById(id)
 const desk=setupDesk()
 let bought=watchBuys(now())
@@ -30,7 +30,7 @@ function link(el,url){
 const stale=()=>!data.length||now()-data.at(-1).t>210||failed
 let lastStats=''
 function renderStats(){
-  const stats=ledger?transactionStats({account,scanned:!!book&&!book.pending,complete:scanned,receipts,mint:settings?.mint,decimals:settings?.decimals}):metrics(data,now())
+  const stats=ledger?transactionStats({account,scanned:!!book&&!book.pending,complete:scanned,receipts,claimed:rewardBook?.stats?.claimed,mint:settings?.mint,decimals:settings?.decimals}):metrics(data,now())
   $('basis').textContent=ledger?(failures.size?'Retrying':book?.pending||settings?.mint&&!scanned?'Syncing':book?.scannedAt&&now()-book.scannedAt>120?'As of '+stamp(book.scannedAt)+' UTC':'All time'):'Last 60 min'
   const key=JSON.stringify(stats)
   if(key===lastStats)return
@@ -60,7 +60,10 @@ function tab(chain){
   if(chain&&settings&&(!book||now()-book.scannedAt>10))readReserve()
 }
 function renderReceipts(){
-  const lines=receipts.filter(r=>!chosen||r.owner===owners[chosen-1]).map(r=>{
+  const claims=rewardBook?.creator===partner?(rewardBook.stats?.proofs||[])
+    .filter(row=>validKey(row.signature,64)&&Number.isSafeInteger(row.t)&&/^[0-9]{1,20}$/.test(row.amount))
+    .map(row=>({signature:row.signature,slot:row.slot,t:row.t,kind:'Claim',owner:partner,lamports:row.amount})):[]
+  const lines=[...receipts.filter(r=>r.kind!=='Claim'),...claims].sort((a,b)=>b.slot-a.slot).filter(r=>!chosen||r.owner===owners[chosen-1]).map(r=>{
     const dt=node('time',stamp(r.t))
     dt.title=fullTime(r.t)
     const el=node('div',undefined,'receipt')
@@ -269,7 +272,10 @@ async function archive(cfg){
   if(a.pool&&cfg.mint)apply(a.bars,a.pool,'Archive')
   if(a.scannedAt&&(!book||book.scannedAt<a.scannedAt))setBook(a,0)
   if(cfg.mint&&a.secondary?.owner===partner&&(!secondary||secondary.scannedAt<a.secondary.scannedAt))setBook(a.secondary,1)
-  if(cfg.mint&&a.rewards?.mint===cfg.mint&&a.rewards.creator===cfg.tracking?.creator&&(!rewardBook||a.rewards.scannedAt>rewardBook.scannedAt))rewardBook=a.rewards
+  if(cfg.mint&&a.rewards?.mint===cfg.mint&&a.rewards.creator===cfg.tracking?.creator&&(!rewardBook||a.rewards.scannedAt>rewardBook.scannedAt)){
+    rewardBook=a.rewards
+    renderReceipts()
+  }
   for(const [i,h] of (a.holdings||[]).entries()){
     if(h&&h.owner===owners[i]&&Array.isArray(h.accounts))known[i]=h.accounts
     if(h&&h.owner===owners[i]&&(!holdings[i]||holdings[i].slot<h.slot))holdings[i]=h
@@ -308,7 +314,11 @@ async function readReserve(topics=[0,1,2]){
   if(cfg.mint&&cfg.tracking&&topics.some(i=>i>=2)){
     const prev=rewardBook
     jobs.push(read('fees',()=>rewards(cfg,prev||{}),r=>{
-      if(!rewardBook||rewardBook===prev||rewardBook.slot<r.slot&&!r.syncing)rewardBook=r
+      if(!rewardBook||rewardBook===prev||rewardBook.slot<r.slot&&!r.syncing){
+        const old=rewardBook?.stats?.claimed
+        rewardBook=r
+        if(old!==r.stats?.claimed)renderReceipts()
+      }
     }))
   }
   await Promise.all(jobs)

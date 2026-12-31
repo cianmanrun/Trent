@@ -65,7 +65,7 @@ export function totals(entries,unswept){
       if(kind==='collectCurve'){paid+=curve;curve=0n}
       if(kind==='collectSwap'){paid+=swap;swap=0n}
     }
-    if(paid){claimed+=paid;proofs.push({signature:row.signature,amount:String(paid),slot:row.slot})}
+    if(paid){claimed+=paid;proofs.push({signature:row.signature,amount:String(paid),slot:row.slot,t:row.t})}
   }
   const unclaimed=curve+swap+unswept
   return {earned:String(unclaimed+claimed),claimed:String(claimed),unclaimed:String(unclaimed),proofs:proofs.reverse()}
@@ -112,7 +112,7 @@ export async function rewards(cfg,prior={},call=rpc){
     const results=await Promise.all(batch.slice(i,i+4).map(async({signature,slot})=>{
       const tx=await call('getTransaction',[signature,{commitment:'finalized',encoding:'jsonParsed',maxSupportedTransactionVersion:1}])
       if(tx.transaction.signatures[0]!==signature||tx.slot!==slot)throw Error('Missing fee receipt')
-      return {signature,slot,events:feeEvents(tx,cfg)}
+      return {signature,slot,t:tx.blockTime,events:feeEvents(tx,cfg)}
     }))
     for(const row of results)if(row.events.length)map.set(row.signature,row)
   }

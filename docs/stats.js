@@ -16,8 +16,8 @@ function percent(part,total){
   if(rounded===1000000n&&part<scale)return '>99.9999%'
   return units(rounded,4)+'%'
 }
-export function transactionStats({account,scanned,complete=scanned,receipts,decimals,mint}){
-  const totals={Funding:0n,Claim:0n,Buyback:0n}
+export function transactionStats({account,scanned,complete=scanned,receipts,decimals,mint,claimed}){
+  const totals={Funding:0n,Buyback:0n}
   let buys=0,burns=0,bought=0n,burned=0n
   for(const r of receipts){
     if(r.kind==='Buyback'){buys++;bought+=BigInt(r.amount)}
@@ -29,7 +29,7 @@ export function transactionStats({account,scanned,complete=scanned,receipts,deci
   return [
     ['Reserve · SOL',account==null?missing:sol(account),'W1 reserve SOL balance. W2 is monitored separately.'],
     ['Deposits · SOL',scanned?sol(totals.Funding):missing,'Direct transfers to the reserve. The source of funds is not inferred.'],
-    ['W1 claims · SOL',scanned?sol(totals.Claim):missing,'Net SOL credited from Pump and PumpSwap claims by W1 across all its projects, excluding network fees.'],
+    ['$TT claimed · SOL',mint&&claimed!=null?sol(claimed):missing,'Finalized creator payouts attributed to this mint. W1 deposits never count as a second claim.'],
     ['Buyback cost · SOL',ready?sol(totals.Buyback):missing,'Both wallets’ net SOL and WSOL debits for confirmed purchases. Excludes network fees and can include account rent.'],
     ['Buybacks',ready?buys:missing,'Number of finalized buyback transactions.'],
     ['Avg. buy · SOL',ready&&avg!==null?sol(avg):missing,'Average SOL debit per buyback, rounded to the nearest lamport.'],

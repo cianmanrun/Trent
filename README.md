@@ -44,24 +44,21 @@ This isolated CLI runs no payment service. It is not bundled with Pages or insta
 
 A nonzero second argument is the upper quote amount in integer lamports to test against available balance, excluding network fees and rent. It is never an authorization. A 1% quote cushion applies only to this preflight. The market route follows the SOL bonding curve or canonical PumpSwap pool. The tool checks claimable creator fees and previews the entire unmatched purchased balance for a checked burn targeting 100% of bought units. These independent previews run against current state, so a hypothetical buy does not produce spendable tokens.
 
-The tool generates no reserve signatures and never broadcasts. A dry run cannot prove a future transaction will land. An unattended payment service would still require explicit approval, an isolated policy signer, durable pending transaction reconciliation, funding rules, rent reserve, slippage and mint-specific burn approval. No original private backend or private policy is included.
+The preview never signs or broadcasts. Keep the SDK separate from wallet credentials. It proposes unsigned instructions, which the operator parses and simulates independently.
 
-The optional SDK tree imports legacy transitive packages flagged by npm audit. Keep package scripts disabled and never run this preview with wallet credentials. The browser and the automated journal do not depend on this tree.
+## W1 operator
 
-## Reserve burns
+Only the owner-run Windows console in ops/w1_console.py can open a signing session. This checkout does not contain wallet files. A new installation needs its own independently reviewed wallet integration. The current adapter expects the owner's existing local wallet panel with a pinned file digest, the matching Windows account, Python with solders 0.27.1, pywin32 and pycryptodome, and Node 22 or later with the locked dependencies under ops. Never publish wallet data or the local journal. Do not run the console from unreviewed code.
 
-The target is 100% of finalized reserve purchases. Only a finalized SPL burn counts.
-The dashboard and observer only read data. The optional operator hook
-`settleReserve(settings, authorize)` in `ops/burn.cjs` is separate from the site.
-Invoke it after a finalized purchase in a single-writer service with an independently
-authorized signer that validates the reserve, mint, amount and sole BurnChecked
-instruction. The callback receives an unsigned versioned transaction and the
-expected units and returns the same transaction signed, or declines. Never put
-a signing credential in Pages or Actions. The hook rejects extra balances,
-missing history, delegated accounts and changed transactions. Keep a durable
-signed-transaction journal in the operator service. Reconcile uncertain submission
-status by signature before another attempt. Do not run concurrent burn workers.
-This repository does not deploy a signer or purchase service.
+After checking the mainnet release, enter the complete mint and the cumulative SOL quote allowance including previously finalized sessions, then approve the local confirmation. The window must stay open and the computer awake. The session ends on stop, close, an unreconciled discrepancy, exhausted allowance or after 24 hours. Startup and relaunch are read-only. Stop cannot recall an already submitted transaction. Network fees and account rent are outside the quote allowance.
+
+W2 collects fees manually. The W1 engine only recognizes finalized direct SOL transfers signed by W2. It cannot collect from either creator vault, sell, or access W2. Funding can include non-fee deposits, so it never substitutes for creator earnings. The dashboard derives those from mint-specific fee credits and payouts. The W2 creator constraint also blocks an accidental public release of the wrong mint.
+
+Two-second idle polling, 0.005 SOL minimum, 0.5 SOL maximum and 0.25 SOL batch mark are adapted from the reference frontend practice settings. The private reference server is unavailable. An up or down candle does not gate a buy. Each quote is bounded by remaining signed-off allowance, eligible deposits less prior ceilings and available SOL less 0.010 reserve and 0.006 overhead headroom. Rounding and quote savings do not replenish allowance. The trigger uses the SOL value at the curve or canonical pool reserve ratio, not sale proceeds. An entire reconciled batch burns on reaching the mark or on remaining allowance below the minimum. A smaller position can remain pending if funding dries up. The operator stops on unrelated W1 inventory. W2 trades and burns remain manual.
+
+The engine uses a single writer and SQLite to record the signed public transaction ID before submission. After a crash it queries finalized status first. An unresolved expired signature stops the session for manual reconciliation. Preserve the database across launches. A successful broadcast is not treated as a finalized receipt. W1 never acts on website balances. Only the official SOL curve and canonical PumpSwap route are supported.
+
+Run python ops/test_w1.py for policy, funding, confirmation and recovery checks with disposable keys. No test authorizes mainnet.
 
 Linux CI uses LiteSVM, disposable in-memory accounts and both token programs.
 Run `npm ci --prefix ops --ignore-scripts` followed by

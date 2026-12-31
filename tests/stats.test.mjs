@@ -18,7 +18,7 @@ test('distinguish missing history and absent token from confirmed zeroes',()=>{
   assert.equal(before.Buybacks,'—')
   assert.equal(before['Reserve · SOL'],'0')
   const loading=rows(transactionStats({...blank,scanned:false}))
-  assert.equal(loading['W1 claims · SOL'],'—')
+  assert.equal(loading['$TT claimed · SOL'],'—')
   assert.equal(loading['Burn coverage'],'—')
   const empty=rows(transactionStats(blank))
   assert.equal(empty.Buybacks,0)
@@ -32,9 +32,10 @@ test('aggregate finalized debits and token units exactly, keeping claims apart f
     {kind:'Buyback',lamports:3,amount:'100000200000000'},
     {kind:'Buyback',lamports:6,amount:'10876543210000'},
     {kind:'Burn',lamports:0,amount:'10876543210000'}]
-  const stats=rows(transactionStats({...blank,receipts}))
+  const stats=rows(transactionStats({...blank,receipts,claimed:'123000000'}))
   assert.equal(stats['Deposits · SOL'],'0.2')
-  assert.equal(stats['W1 claims · SOL'],'0.000000001')
+  assert.equal(stats['$TT claimed · SOL'],'0.123')
+  assert.equal(rows(transactionStats({...blank,receipts}))['$TT claimed · SOL'],'—')
   assert.equal(stats['Buyback cost · SOL'],'0.000000009')
   assert.equal(stats['Avg. buy · SOL'],'0.000000005')
   assert.equal(stats.Buybacks,2)
